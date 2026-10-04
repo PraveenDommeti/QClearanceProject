@@ -1,0 +1,47 @@
+{
+  "simulationDefaults": {
+    "scenarioType": "S1",
+    "aircraftCount": 10,
+    "uncertaintyLevel": "MEDIUM",
+    "seed": 20260923,
+    "timeHorizonMinutes": 60
+  },
+  "ranges": {
+    "risk": { "min": 0, "max": 10 },
+    "complexity": { "min": 0, "max": 10 },
+    "fuel_criticality": { "min": 0, "max": 10 },
+    "emergency_level": { "min": 0, "max": 10 },
+    "weather_severity": { "min": 0, "max": 10 },
+    "training_value": { "min": 0, "max": 10 },
+    "passenger_priority": { "min": 0, "max": 10 },
+    "runway_occupancy_time": { "min": 1.5, "max": 5.0 },
+    "required_separation": { "min": 1.5, "max": 4.0 },
+    "fuel_remaining": { "min": 10, "max": 100 }
+  },
+  "uncertaintyScales": {
+    "LOW": { "etaDelta": 0.3, "paramDelta": 0.5 },
+    "MEDIUM": { "etaDelta": 0.8, "paramDelta": 1.2 },
+    "HIGH": { "etaDelta": 1.6, "paramDelta": 2.0 }
+  },
+  "runwayDefaults": [
+    { "runway_id": "R1", "available_from": 0, "available_until": 60, "status": "AVAILABLE" }
+  ],
+  "ga": {
+    "population_size": 50,
+    "generations": 100,
+    "crossover_rate": 0.8,
+    "mutation_rate": 0.05,
+    "elitism_count": 2
+  },
+  "qubo": {
+    "penalty_assignment": 100,
+    "penalty_position": 100,
+    "penalty_separation": 80,
+    "penalty_priority": 50
+  },
+  "persistence": {
+    "maxSavedScenarios": 50,
+    "storageKey": "qclearance.research.scenarios"
+  },
+  "disclaimer": "Synthetic research parameters. Not operational aviation standards."
+}

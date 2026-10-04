@@ -1,0 +1,41 @@
+{
+  "criteria": [
+    {
+      "key": "risk",
+      "label": "Risk",
+      "weight": 0.20,
+      "direction": "benefit"
+    },
+    {
+      "key": "fuel_criticality",
+      "label": "Fuel Criticality",
+      "weight": 0.25,
+      "direction": "benefit"
+    },
+    {
+      "key": "emergency_level",
+      "label": "Emergency Level",
+      "weight": 0.20,
+      "direction": "benefit"
+    },
+    {
+      "key": "complexity",
+      "label": "Complexity",
+      "weight": 0.10,
+      "direction": "benefit"
+    },
+    {
+      "key": "weather_severity",
+      "label": "Weather Severity",
+      "weight": 0.10,
+      "direction": "benefit"
+    },
+    {
+      "key": "training_value",
+      "label": "Training Value",
+      "weight": 0.15,
+      "direction": "benefit"
+    }
+  ],
+  "disclaimer": "Initial research defaults. Not scientifically established operational weights."
+}

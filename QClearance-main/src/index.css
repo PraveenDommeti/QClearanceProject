@@ -1,0 +1,163 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 30% 97%;
+    --foreground: 220 30% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 30% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 30% 15%;
+
+    --primary: 158 64% 36%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 210 25% 93%;
+    --secondary-foreground: 220 30% 18%;
+
+    --muted: 210 25% 94%;
+    --muted-foreground: 215 16% 43%;
+
+    --accent: 158 55% 93%;
+    --accent-foreground: 158 64% 25%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 20% 98%;
+
+    --success: 142 76% 45%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 220 30% 15%;
+
+    --arrival: 190 100% 50%;
+    --departure: 72 100% 50%;
+    
+    --taxiway: 38 92% 50%;
+
+    --border: 214 22% 85%;
+    --input: 214 22% 85%;
+    --ring: 158 64% 36%;
+
+    --radius: 0.75rem;
+
+    --glass: 0 0% 100% / 0.86;
+    --glass-border: 214 22% 85% / 0.8;
+
+    --sidebar-background: 210 28% 94%;
+    --sidebar-foreground: 220 30% 15%;
+    --sidebar-primary: 158 64% 36%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 158 55% 90%;
+    --sidebar-accent-foreground: 158 64% 25%;
+    --sidebar-border: 214 22% 85%;
+    --sidebar-ring: 158 64% 36%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    @apply bg-card/90 backdrop-blur-xl border border-border rounded-xl;
+    box-shadow: 
+      0 4px 20px rgba(36, 55, 75, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .glass-panel-dark {
+    @apply bg-card/95 backdrop-blur-xl border border-border rounded-xl;
+  }
+
+  .radar-glow {
+    box-shadow: 
+      0 0 60px rgba(204, 255, 0, 0.15),
+      0 0 120px rgba(204, 255, 0, 0.05);
+  }
+
+  .status-safe {
+    @apply bg-success/20 text-success border-success/30;
+  }
+
+  .status-warning {
+    @apply bg-warning/20 text-warning border-warning/30;
+  }
+
+  .status-danger {
+    @apply bg-destructive/20 text-destructive border-destructive/30;
+  }
+
+  .nav-tab {
+    @apply px-6 py-2.5 text-sm font-medium text-muted-foreground 
+           transition-all duration-300 rounded-lg
+           hover:text-foreground hover:bg-secondary/50;
+  }
+
+  .nav-tab-active {
+    @apply bg-primary text-primary-foreground shadow-lg;
+    box-shadow: 0 0 20px rgba(204, 255, 0, 0.3);
+  }
+
+  .data-row {
+    @apply flex items-center justify-between py-2.5 px-3 
+           border-b border-border last:border-0
+           hover:bg-muted transition-colors cursor-pointer;
+  }
+
+  .pulse-dot {
+    @apply relative;
+  }
+
+  .pulse-dot::after {
+    content: '';
+    @apply absolute inset-0 rounded-full animate-ping;
+    background: inherit;
+    opacity: 0.5;
+  }
+
+  .scan-line {
+    animation: scan 4s linear infinite;
+  }
+
+  @keyframes scan {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .agent-progress {
+    @apply h-1 bg-secondary rounded-full overflow-hidden;
+  }
+
+  .agent-progress-bar {
+    @apply h-full bg-primary transition-all duration-500 ease-out;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary to-emerald-400 bg-clip-text text-transparent;
+  }
+
+  .border-glow {
+    box-shadow: 0 0 15px rgba(204, 255, 0, 0.2);
+  }
+}

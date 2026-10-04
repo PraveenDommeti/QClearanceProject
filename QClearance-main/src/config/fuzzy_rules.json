@@ -1,0 +1,153 @@
+{
+  "membershipBreakpoints": {
+    "risk": {
+      "Low": [0, 0, 3, 4],
+      "Medium": [2.5, 4, 5.5, 7],
+      "High": [5, 6.5, 8, 9],
+      "Very High": [7.5, 9, 10, 10]
+    },
+    "fuel_criticality": {
+      "Low": [0, 0, 3, 4],
+      "Medium": [2.5, 4, 5.5, 7],
+      "High": [5, 6.5, 8, 9],
+      "Very High": [7.5, 9, 10, 10]
+    },
+    "emergency_level": {
+      "Normal": [0, 0, 2.5, 4],
+      "Elevated": [2.5, 4, 5.5, 7.5],
+      "Critical": [6, 8, 10, 10]
+    },
+    "complexity": {
+      "Low": [0, 0, 3, 4],
+      "Medium": [2.5, 4, 5.5, 7],
+      "High": [5, 6.5, 8, 9],
+      "Very High": [7.5, 9, 10, 10]
+    },
+    "weather_severity": {
+      "Low": [0, 0, 3, 4],
+      "Medium": [2.5, 4, 5.5, 7],
+      "High": [5, 6.5, 8, 9],
+      "Very High": [7.5, 9, 10, 10]
+    },
+    "output_priority": {
+      "Low": [0, 0, 2.5, 3.5],
+      "Medium": [2, 3.5, 5, 6.5],
+      "High": [5.5, 6.8, 8, 9],
+      "Very High": [8, 9, 10, 10]
+    }
+  },
+  "priorityLabelThresholds": {
+    "Low": 3.0,
+    "Medium": 5.5,
+    "High": 8.0,
+    "Very High": 10.0
+  },
+  "rules": [
+    {
+      "rule_id": "R01",
+      "antecedents": [{ "input": "emergency_level", "label": "Critical" }],
+      "consequent": "Very High",
+      "description": "Emergency is Critical → highest priority"
+    },
+    {
+      "rule_id": "R02",
+      "antecedents": [
+        { "input": "risk", "label": "High" },
+        { "input": "fuel_criticality", "label": "High" }
+      ],
+      "consequent": "Very High",
+      "description": "High risk AND high fuel urgency"
+    },
+    {
+      "rule_id": "R03",
+      "antecedents": [
+        { "input": "risk", "label": "High" },
+        { "input": "complexity", "label": "High" }
+      ],
+      "consequent": "Very High",
+      "description": "High risk AND high complexity"
+    },
+    {
+      "rule_id": "R04",
+      "antecedents": [
+        { "input": "weather_severity", "label": "High" },
+        { "input": "risk", "label": "High" }
+      ],
+      "consequent": "Very High",
+      "description": "Bad weather AND high risk"
+    },
+    {
+      "rule_id": "R05",
+      "antecedents": [{ "input": "fuel_criticality", "label": "Very High" }],
+      "consequent": "Very High",
+      "description": "Very high fuel criticality alone"
+    },
+    {
+      "rule_id": "R06",
+      "antecedents": [
+        { "input": "risk", "label": "Medium" },
+        { "input": "fuel_criticality", "label": "Medium" },
+        { "input": "complexity", "label": "High" }
+      ],
+      "consequent": "High",
+      "description": "Medium risk+fuel with high complexity"
+    },
+    {
+      "rule_id": "R07",
+      "antecedents": [
+        { "input": "emergency_level", "label": "Elevated" },
+        { "input": "weather_severity", "label": "High" }
+      ],
+      "consequent": "High",
+      "description": "Elevated emergency in severe weather"
+    },
+    {
+      "rule_id": "R08",
+      "antecedents": [{ "input": "risk", "label": "Very High" }],
+      "consequent": "Very High",
+      "description": "Very high risk alone triggers top priority"
+    },
+    {
+      "rule_id": "R09",
+      "antecedents": [
+        { "input": "risk", "label": "Medium" },
+        { "input": "fuel_criticality", "label": "High" }
+      ],
+      "consequent": "High",
+      "description": "Medium risk plus high fuel criticality"
+    },
+    {
+      "rule_id": "R10",
+      "antecedents": [
+        { "input": "risk", "label": "Medium" },
+        { "input": "complexity", "label": "Medium" }
+      ],
+      "consequent": "Medium",
+      "description": "Baseline medium case"
+    },
+    {
+      "rule_id": "R11",
+      "antecedents": [
+        { "input": "weather_severity", "label": "Medium" },
+        { "input": "complexity", "label": "Medium" }
+      ],
+      "consequent": "Medium",
+      "description": "Moderate weather and complexity"
+    },
+    {
+      "rule_id": "R12",
+      "antecedents": [
+        { "input": "risk", "label": "Low" },
+        { "input": "fuel_criticality", "label": "Low" },
+        { "input": "complexity", "label": "Low" }
+      ],
+      "consequent": "Low",
+      "description": "All inputs low → low priority"
+    }
+  ],
+  "defuzzification": {
+    "outputRange": [0, 10],
+    "sampleCount": 200
+  },
+  "disclaimer": "Configurable Mamdani rule base. Tunable for research experimentation."
+}
