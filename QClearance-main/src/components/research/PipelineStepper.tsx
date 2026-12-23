@@ -1,4 +1,5 @@
 import { useResearch } from "@/contexts/ResearchPipelineContext";
+import { useRunwayResults } from "@/contexts/RunwayResultsContext";
 import { cn } from "@/lib/utils";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -16,6 +17,7 @@ const STEPS = [
 
 export default function PipelineStepper({ currentStep }: PipelineStepperProps) {
   const { currentScenario, fuzzyStatus, topsisStatus } = useResearch();
+  const { experiment } = useRunwayResults();
 
   const isStepDone = (s: number): boolean => {
     switch (s) {
@@ -24,9 +26,9 @@ export default function PipelineStepper({ currentStep }: PipelineStepperProps) {
       case 2:
         return fuzzyStatus === "done" && topsisStatus === "done";
       case 3:
-        return false;
+        return (experiment?.algorithm_results.length ?? 0) >= 4;
       case 4:
-        return false;
+        return (experiment?.algorithm_results.length ?? 0) >= 4;
       default:
         return false;
     }

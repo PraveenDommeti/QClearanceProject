@@ -2,7 +2,9 @@ import ResearchAppLayout from "@/components/ResearchAppLayout";
 import PipelineStepper from "@/components/research/PipelineStepper";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRunwayResults } from "@/contexts/RunwayResultsContext";
+import { useResearch } from "@/contexts/ResearchPipelineContext";
 import type { AlgorithmResult } from "@/types/runway";
+import type { ScenarioType } from "@/types/scenario";
 import {
   AlertTriangle,
   ArrowRight,
@@ -89,17 +91,17 @@ const ALGO_ORDER = ["FCFS", "GREEDY", "GA", "QUBO"] as const;
 
 export default function SequencingResults() {
   const navigate = useNavigate();
-  const { scenarioId, setScenarioId, experiment, loading, error, runComparison } = useRunwayResults();
+  const { currentScenario } = useResearch();
+  const { scenarioId, aircraftCount, seed, experiment, loading, error, runForCurrentScenario } = useRunwayResults();
 
   useEffect(() => {
-    if (!experiment && !loading) {
-      void runComparison({ scenarioId });
+    if (!currentScenario && !loading) {
+      void runForCurrentScenario();
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleScenarioChange = (nextId: string) => {
-    setScenarioId(nextId);
-    void runComparison({ scenarioId: nextId });
+    void runForCurrentScenario(nextId as ScenarioType);
   };
 
   const resultsByAlgo = new Map<string, AlgorithmResult>();
@@ -146,7 +148,7 @@ export default function SequencingResults() {
               </Select>
             </div>
             <button
-              onClick={() => void runComparison({ scenarioId })}
+              onClick={() => void runForCurrentScenario()}
               disabled={loading}
               className="h-10 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
             >
@@ -157,10 +159,15 @@ export default function SequencingResults() {
         </div>
 
         {/* Shared-input info banner */}
-        <div className="flex items-center gap-2.5 rounded-xl bg-blue-50 border border-blue-200 px-4 py-2.5 text-sm text-blue-900">
-          <Info className="w-4 h-4 text-blue-600 shrink-0" />
-          <span>
-            All four algorithms used the same input: Aircraft data, TOPSIS priority scores, and runway constraints.
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-blue-50 border border-blue-200 px-4 py-2.5 text-sm text-blue-900">
+          <div className="flex items-center gap-2.5">
+            <Info className="w-4 h-4 text-blue-600 shrink-0" />
+            <span>
+              All four algorithms used the same input: Aircraft data, TOPSIS priority scores, and runway constraints.
+            </span>
+          </div>
+          <span className="text-xs font-mono font-semibold text-blue-700">
+            {scenarioId} · {aircraftCount} aircraft · Seed {seed}
           </span>
         </div>
 

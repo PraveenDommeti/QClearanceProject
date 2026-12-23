@@ -2,6 +2,8 @@ import ResearchAppLayout from "@/components/ResearchAppLayout";
 import PipelineStepper from "@/components/research/PipelineStepper";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRunwayResults } from "@/contexts/RunwayResultsContext";
+import { useResearch } from "@/contexts/ResearchPipelineContext";
+import type { ScenarioType } from "@/types/scenario";
 import {
   AlertTriangle,
   BarChart3,
@@ -60,17 +62,17 @@ const TABLE_LABEL: Record<string, string> = {
 };
 
 export default function EvaluationComparison() {
-  const { scenarioId, setScenarioId, experiment, loading, runComparison } = useRunwayResults();
+  const { currentScenario } = useResearch();
+  const { scenarioId, experiment, loading, runForCurrentScenario } = useRunwayResults();
 
   useEffect(() => {
-    if (!experiment && !loading) {
-      void runComparison({ scenarioId });
+    if (!currentScenario && !loading) {
+      void runForCurrentScenario();
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleScenarioChange = (nextId: string) => {
-    setScenarioId(nextId);
-    void runComparison({ scenarioId: nextId });
+    void runForCurrentScenario(nextId as ScenarioType);
   };
 
   const results = experiment?.algorithm_results ?? [];
