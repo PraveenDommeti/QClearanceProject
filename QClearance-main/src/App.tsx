@@ -6,6 +6,7 @@ import { AnalysisProvider } from "@/contexts/AnalysisContext";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { FlightDataProvider } from "@/contexts/FlightDataContext";
 import { ResearchPipelineProvider } from "@/contexts/ResearchPipelineContext";
+import { RunwayResultsProvider } from "@/contexts/RunwayResultsContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
@@ -16,12 +17,8 @@ import ResearchHome from "./pages/research/ResearchHome";
 import ScenarioGenerator from "./pages/research/ScenarioGenerator";
 import FuzzyAnalysis from "./pages/research/FuzzyAnalysis";
 import TOPSISRanking from "./pages/research/TOPSISRanking";
-import Sequencing from "./pages/research/Sequencing";
-import Optimization from "./pages/research/Optimization";
-import HumanReview from "./pages/research/HumanReview";
-import Evaluation from "./pages/research/Evaluation";
-import Methodology from "./pages/research/Methodology";
-import RunwayWorkbench from "./pages/research/RunwayWorkbench";
+import SequencingResults from "./pages/research/SequencingResults";
+import EvaluationComparison from "./pages/research/EvaluationComparison";
 import Settings from "./pages/research/Settings";
 
 const queryClient = new QueryClient();
@@ -32,6 +29,7 @@ const App = () => (
       <FlightDataProvider>
         <AnalysisProvider>
           <ResearchPipelineProvider>
+            <RunwayResultsProvider>
             <TooltipProvider>
               <Toaster />
               <Sonner />
@@ -108,23 +106,7 @@ const App = () => (
                     path="/research/sequencing"
                     element={
                       <ProtectedRoute>
-                        <Sequencing />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/research/optimization"
-                    element={
-                      <ProtectedRoute>
-                        <Optimization />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/research/review"
-                    element={
-                      <ProtectedRoute>
-                        <HumanReview />
+                        <SequencingResults />
                       </ProtectedRoute>
                     }
                   />
@@ -132,23 +114,7 @@ const App = () => (
                     path="/research/evaluation"
                     element={
                       <ProtectedRoute>
-                        <Evaluation />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/research/phase2"
-                    element={
-                      <ProtectedRoute>
-                        <RunwayWorkbench />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/research/methodology"
-                    element={
-                      <ProtectedRoute>
-                        <Methodology />
+                        <EvaluationComparison />
                       </ProtectedRoute>
                     }
                   />
@@ -166,6 +132,7 @@ const App = () => (
                 </Routes>
               </BrowserRouter>
             </TooltipProvider>
+            </RunwayResultsProvider>
           </ResearchPipelineProvider>
         </AnalysisProvider>
       </FlightDataProvider>

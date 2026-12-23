@@ -8,42 +8,25 @@ interface PipelineStepperProps {
 }
 
 const STEPS = [
-  { step: 1, label: "Scenarios", path: "/research/scenarios", desc: "Uncertainty Model" },
-  { step: 2, label: "Fuzzy Logic", path: "/research/fuzzy", desc: "Priority Scoring" },
-  { step: 3, label: "TOPSIS", path: "/research/topsis", desc: "MCDM Ranking" },
-  { step: 4, label: "Baselines", path: "/research/sequencing", desc: "FCFS & Greedy" },
-  { step: 5, label: "Optimization", path: "/research/optimization", desc: "GA & QUBO" },
-  { step: 6, label: "Human Review", path: "/research/review", desc: "HITL Override" },
-  { step: 7, label: "Evaluation", path: "/research/evaluation", desc: "Compare & Export" },
+  { step: 1, label: "Scenario Generation", path: "/research/scenarios", desc: "S1–S6 Context" },
+  { step: 2, label: "Prioritization (Fuzzy + TOPSIS)", path: "/research/topsis", desc: "Urgency Ranking" },
+  { step: 3, label: "Sequencing Algorithms", path: "/research/sequencing", desc: "FCFS, Greedy, GA, QUBO" },
+  { step: 4, label: "Evaluation & Comparison", path: "/research/evaluation", desc: "Metrics & Insights" },
 ];
 
 export default function PipelineStepper({ currentStep }: PipelineStepperProps) {
-  const {
-    currentScenario,
-    fuzzyStatus,
-    topsisStatus,
-    baselineResults,
-    optimizationResults,
-    humanReviewState,
-    allEvaluationResults,
-  } = useResearch();
+  const { currentScenario, fuzzyStatus, topsisStatus } = useResearch();
 
   const isStepDone = (s: number): boolean => {
     switch (s) {
       case 1:
         return currentScenario !== null;
       case 2:
-        return fuzzyStatus === "done";
+        return fuzzyStatus === "done" && topsisStatus === "done";
       case 3:
-        return topsisStatus === "done";
+        return false;
       case 4:
-        return baselineResults.length >= 2;
-      case 5:
-        return optimizationResults.length >= 2;
-      case 6:
-        return humanReviewState?.status === "accepted";
-      case 7:
-        return allEvaluationResults.length >= 4;
+        return false;
       default:
         return false;
     }

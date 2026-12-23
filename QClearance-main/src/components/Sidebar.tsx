@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFlightData } from "@/contexts/FlightDataContext";
 import { useResearch } from "@/contexts/ResearchPipelineContext";
 import { cn } from "@/lib/utils";
-import { BarChart3, BookOpen, Brain, ClipboardCheck, Cpu, FileSpreadsheet, LayoutDashboard, ListOrdered, Lock, Radio, Scale, Server, Settings2, Shield } from "lucide-react";
+import { BarChart3, Brain, FileSpreadsheet, LayoutDashboard, ListOrdered, Lock, Radio, Scale, Settings2, Shield } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 
 type Mode = "operations" | "research";
@@ -21,16 +21,12 @@ const RESEARCH_NAV: Array<{
   available: boolean;
   phase: string;
 }> = [
-  { to: "/research/phase2", label: "Phase-II Workbench", icon: <Server className="w-4 h-4" />, available: true, phase: "API" },
   { to: "/research", label: "Research Overview", icon: <LayoutDashboard className="w-4 h-4" />, available: true, phase: "Intro" },
   { to: "/research/scenarios", label: "Scenario Generator", icon: <FileSpreadsheet className="w-4 h-4" />, available: true, phase: "M1" },
   { to: "/research/fuzzy", label: "Fuzzy Prioritization", icon: <Brain className="w-4 h-4" />, available: true, phase: "M2" },
   { to: "/research/topsis", label: "TOPSIS Ranking", icon: <Scale className="w-4 h-4" />, available: true, phase: "M3" },
-  { to: "/research/sequencing", label: "Baseline Sequencing", icon: <ListOrdered className="w-4 h-4" />, available: true, phase: "M4" },
-  { to: "/research/optimization", label: "GA + QUBO", icon: <Cpu className="w-4 h-4" />, available: true, phase: "M5" },
-  { to: "/research/review", label: "Human Review", icon: <ClipboardCheck className="w-4 h-4" />, available: true, phase: "M6" },
-  { to: "/research/evaluation", label: "Model Evaluation", icon: <BarChart3 className="w-4 h-4" />, available: true, phase: "M7" },
-  { to: "/research/methodology", label: "Methodology", icon: <BookOpen className="w-4 h-4" />, available: true, phase: "Doc" },
+  { to: "/research/sequencing", label: "Sequencing Algorithms", icon: <ListOrdered className="w-4 h-4" />, available: true, phase: "Phase II" },
+  { to: "/research/evaluation", label: "Evaluation & Comparison", icon: <BarChart3 className="w-4 h-4" />, available: true, phase: "Phase II" },
 ];
 
 export default function Sidebar() {
