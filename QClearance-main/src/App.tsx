@@ -21,6 +21,7 @@ import Optimization from "./pages/research/Optimization";
 import HumanReview from "./pages/research/HumanReview";
 import Evaluation from "./pages/research/Evaluation";
 import Methodology from "./pages/research/Methodology";
+import RunwayWorkbench from "./pages/research/RunwayWorkbench";
 import Settings from "./pages/research/Settings";
 
 const queryClient = new QueryClient();
@@ -132,6 +133,14 @@ const App = () => (
                     element={
                       <ProtectedRoute>
                         <Evaluation />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/research/phase2"
+                    element={
+                      <ProtectedRoute>
+                        <RunwayWorkbench />
                       </ProtectedRoute>
                     }
                   />

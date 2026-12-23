@@ -11,11 +11,22 @@ const STEPS = [
   { step: 1, label: "Scenarios", path: "/research/scenarios", desc: "Uncertainty Model" },
   { step: 2, label: "Fuzzy Logic", path: "/research/fuzzy", desc: "Priority Scoring" },
   { step: 3, label: "TOPSIS", path: "/research/topsis", desc: "MCDM Ranking" },
-  { step: 4, label: "Model Evaluation", path: "/research/evaluation", desc: "FCFS, Greedy, GA & QUBO" },
+  { step: 4, label: "Baselines", path: "/research/sequencing", desc: "FCFS & Greedy" },
+  { step: 5, label: "Optimization", path: "/research/optimization", desc: "GA & QUBO" },
+  { step: 6, label: "Human Review", path: "/research/review", desc: "HITL Override" },
+  { step: 7, label: "Evaluation", path: "/research/evaluation", desc: "Compare & Export" },
 ];
 
 export default function PipelineStepper({ currentStep }: PipelineStepperProps) {
-  const { currentScenario, fuzzyStatus, topsisStatus, allEvaluationResults } = useResearch();
+  const {
+    currentScenario,
+    fuzzyStatus,
+    topsisStatus,
+    baselineResults,
+    optimizationResults,
+    humanReviewState,
+    allEvaluationResults,
+  } = useResearch();
 
   const isStepDone = (s: number): boolean => {
     switch (s) {
@@ -26,7 +37,13 @@ export default function PipelineStepper({ currentStep }: PipelineStepperProps) {
       case 3:
         return topsisStatus === "done";
       case 4:
-        return allEvaluationResults.length === 4;
+        return baselineResults.length >= 2;
+      case 5:
+        return optimizationResults.length >= 2;
+      case 6:
+        return humanReviewState?.status === "accepted";
+      case 7:
+        return allEvaluationResults.length >= 4;
       default:
         return false;
     }

@@ -26,6 +26,7 @@ export default function Sequencing() {
     currentScenario,
     topsisStatus,
     baselineResults,
+    optimizationResults,
     approvedBaseline,
     approveBaseline,
     runBaselineComparison,
@@ -139,6 +140,75 @@ export default function Sequencing() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Unified sequence output: the four methods consume the same scenario and priorities. */}
+        {(baselineResults.length > 0 || optimizationResults.length > 0) && (
+          <Card className="glass-panel-dark border-white/10">
+            <CardHeader className="pb-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">Recommended Sequences</CardTitle>
+                  <CardDescription>
+                    Each method receives the same scenario and TOPSIS priorities. The sequence is the primary output;
+                    detailed metrics are shown below.
+                  </CardDescription>
+                </div>
+                <Button asChild variant="outline" size="sm" className="gap-2">
+                  <Link to="/research/evaluation">
+                    Compare performance <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto rounded-lg border border-white/10">
+                <Table>
+                  <TableHeader className="bg-muted/40">
+                    <TableRow>
+                      <TableHead>Method</TableHead>
+                      <TableHead>Recommended sequence</TableHead>
+                      <TableHead>Feasible</TableHead>
+                      <TableHead className="text-right">Priority adherence</TableHead>
+                      <TableHead className="text-right">Runtime</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {[...baselineResults, ...optimizationResults].map((result) => (
+                      <TableRow key={`sequence-${result.method}`}>
+                        <TableCell className="font-semibold">{result.method}</TableCell>
+                        <TableCell className="font-mono text-xs whitespace-nowrap">
+                          {result.sequence.join(" → ")}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={result.feasible
+                              ? "text-emerald-400 border-emerald-400/30"
+                              : "text-destructive border-destructive/30"}
+                          >
+                            {result.feasible ? "Yes" : "No"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-mono">
+                          {result.priority_satisfaction.toFixed(1)}%
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-muted-foreground">
+                          {result.runtime_ms.toFixed(1)} ms
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              {optimizationResults.length === 0 && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  GA and QUBO sequences appear after the optimization run. FCFS and Greedy remain available as
+                  baseline references.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Results section */}
         {baselineResults.length > 0 && (

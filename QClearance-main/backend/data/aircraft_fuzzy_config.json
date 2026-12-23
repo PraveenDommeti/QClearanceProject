@@ -1,0 +1,139 @@
+{
+  "disclaimer": "Synthetic Phase-II aircraft-level Mamdani fuzzy rules. Explanatory urgency output only; NOT certified aviation standards.",
+  "inputs": [
+    "fuel_urgency",
+    "weather_impact",
+    "delay_urgency",
+    "emergency_severity"
+  ],
+  "linguistic_labels": ["Low", "Medium", "High", "Critical"],
+  "memberships": {
+    "Low": [0.0, 0.0, 2.0, 4.0],
+    "Medium": [2.0, 4.2, 5.8, 7.5],
+    "High": [5.5, 7.2, 8.2, 9.2],
+    "Critical": [7.5, 9.0, 10.0, 10.0]
+  },
+  "outputs": {
+    "Low": [0.0, 0.0, 2.0, 3.8],
+    "Medium": [2.2, 4.5, 5.5, 7.2],
+    "High": [5.8, 7.4, 8.4, 9.4],
+    "Critical": [7.8, 9.2, 10.0, 10.0]
+  },
+  "label_thresholds": {
+    "Low": 3.0,
+    "Medium": 6.0,
+    "High": 8.0,
+    "Critical": 10.0
+  },
+  "sample_count": 101,
+  "rules": [
+    {
+      "rule_id": "AR01",
+      "antecedents": { "emergency_severity": "Critical" },
+      "consequent": "Critical",
+      "description": "Declared critical emergency yields critical urgency."
+    },
+    {
+      "rule_id": "AR02",
+      "antecedents": { "fuel_urgency": "Critical" },
+      "consequent": "Critical",
+      "description": "Critical fuel urgency yields critical urgency."
+    },
+    {
+      "rule_id": "AR03",
+      "antecedents": { "emergency_severity": "High", "fuel_urgency": "High" },
+      "consequent": "Critical",
+      "description": "High emergency combined with high fuel urgency escalates to critical."
+    },
+    {
+      "rule_id": "AR04",
+      "antecedents": { "emergency_severity": "High" },
+      "consequent": "High",
+      "description": "High emergency severity yields high urgency."
+    },
+    {
+      "rule_id": "AR05",
+      "antecedents": { "fuel_urgency": "High", "delay_urgency": "High" },
+      "consequent": "High",
+      "description": "High fuel urgency paired with high delay urgency yields high urgency."
+    },
+    {
+      "rule_id": "AR06",
+      "antecedents": { "fuel_urgency": "High", "weather_impact": "High" },
+      "consequent": "High",
+      "description": "High fuel urgency under severe weather yields high urgency."
+    },
+    {
+      "rule_id": "AR07",
+      "antecedents": { "weather_impact": "Critical", "delay_urgency": "High" },
+      "consequent": "High",
+      "description": "Critical weather impact and high delay urgency elevate urgency."
+    },
+    {
+      "rule_id": "AR08",
+      "antecedents": { "delay_urgency": "Critical" },
+      "consequent": "High",
+      "description": "Critical delay urgency warrants high priority."
+    },
+    {
+      "rule_id": "AR09",
+      "antecedents": { "weather_impact": "Critical" },
+      "consequent": "High",
+      "description": "Critical weather impact elevates arrival urgency."
+    },
+    {
+      "rule_id": "AR10",
+      "antecedents": { "fuel_urgency": "High" },
+      "consequent": "High",
+      "description": "High fuel urgency warrants high priority."
+    },
+    {
+      "rule_id": "AR11",
+      "antecedents": { "fuel_urgency": "Medium", "delay_urgency": "Medium" },
+      "consequent": "Medium",
+      "description": "Moderate fuel and delay urgency yield medium priority."
+    },
+    {
+      "rule_id": "AR12",
+      "antecedents": { "weather_impact": "Medium", "delay_urgency": "Medium" },
+      "consequent": "Medium",
+      "description": "Moderate weather and delay impact yield medium priority."
+    },
+    {
+      "rule_id": "AR13",
+      "antecedents": { "emergency_severity": "Medium" },
+      "consequent": "Medium",
+      "description": "Elevated but non-critical emergency severity yields medium priority."
+    },
+    {
+      "rule_id": "AR14",
+      "antecedents": { "weather_impact": "High", "delay_urgency": "Medium" },
+      "consequent": "Medium",
+      "description": "High weather impact with moderate delay yields medium-to-elevated priority."
+    },
+    {
+      "rule_id": "AR15",
+      "antecedents": { "fuel_urgency": "Medium", "weather_impact": "High" },
+      "consequent": "Medium",
+      "description": "Moderate fuel urgency with high weather impact yields medium priority."
+    },
+    {
+      "rule_id": "AR16",
+      "antecedents": { "fuel_urgency": "Low", "delay_urgency": "Low", "emergency_severity": "Low" },
+      "consequent": "Low",
+      "description": "Routine low urgency across fuel, delay, and emergency yields low priority."
+    },
+    {
+      "rule_id": "AR17",
+      "antecedents": { "fuel_urgency": "Low", "weather_impact": "Low" },
+      "consequent": "Low",
+      "description": "Low fuel urgency in benign weather yields low priority."
+    },
+    {
+      "rule_id": "AR18",
+      "antecedents": { "delay_urgency": "Low", "weather_impact": "Low", "emergency_severity": "Low" },
+      "consequent": "Low",
+      "description": "Low delay, weather, and emergency severity yield low priority."
+    }
+  ]
+}

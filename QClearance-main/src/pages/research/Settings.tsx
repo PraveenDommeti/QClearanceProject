@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { settings as settingsLive, defaultCriteria, fuzzyRulesConfig } from "@/config";
 import type { Criterion } from "@/types/topsis";
 import type { ScenarioConfig } from "@/types/scenario";
+import { MAX_SCENARIO_AIRCRAFT } from "@/types/aircraft";
 import {
   Settings2, Copy, Check, RotateCcw, Sliders, FileJson, AlertTriangle, Hash, Gauge,
 } from "lucide-react";
@@ -74,7 +75,7 @@ export default function Settings() {
   const applySim = () => {
     const seedNum = typeof cfgDraft.seed === "string" ? parseInt(cfgDraft.seed as unknown as string, 10) : cfgDraft.seed;
     if (!isFinite(seedNum) || seedNum < 0) { toast.error("Seed must be a non-negative integer"); return; }
-    if (cfgDraft.aircraftCount < 1 || cfgDraft.aircraftCount > 500) { toast.error("Count must be in [1, 500]"); return; }
+    if (cfgDraft.aircraftCount < 1 || cfgDraft.aircraftCount > MAX_SCENARIO_AIRCRAFT) { toast.error(`Count must be in [1, ${MAX_SCENARIO_AIRCRAFT}]`); return; }
     setCurrentConfig({ ...cfgDraft, seed: seedNum });
     toast.success("Defaults applied to scenario config", { description: "Regenerate to pick up new parameters." });
   };
@@ -247,11 +248,11 @@ export default function Settings() {
               </div>
 
               <div className="space-y-1.5">
-                <Label>Aircraft count (1–500)</Label>
+                <Label>Aircraft count (1–{MAX_SCENARIO_AIRCRAFT})</Label>
                 <Input
-                  type="number" min={1} max={500}
+                  type="number" min={1} max={MAX_SCENARIO_AIRCRAFT}
                   value={cfgDraft.aircraftCount}
-                  onChange={(e) => setCfgDraft({ ...cfgDraft, aircraftCount: Math.max(1, Math.min(500, parseInt(e.target.value || "1", 10)))} )}
+                  onChange={(e) => setCfgDraft({ ...cfgDraft, aircraftCount: Math.max(1, Math.min(MAX_SCENARIO_AIRCRAFT, parseInt(e.target.value || "1", 10)))} )}
                 />
               </div>
 
@@ -346,7 +347,7 @@ export default function Settings() {
               <TabsContent value="fuzzy">
                 <JsonViewBlock
                   title="fuzzy_rules.json"
-                  subtitle={`5 inputs, 5 linguistic label sets, 1 output (priority), ${fuzzyRulesConfig.rules.length} Mamdani rules, centroid defuzz over ${fuzzyRulesConfig.defuzz.sampleCount} samples.`}
+                  subtitle={`5 inputs, 5 linguistic label sets, 1 output (priority), ${fuzzyRulesConfig.rules.length} Mamdani rules, centroid defuzz over ${fuzzyRulesConfig.defuzzification.sampleCount} samples.`}
                   jsonObj={fuzzyRulesRaw}
                   onCopy={(t) => copy(t, "fuzzy_rules.json")}
                 />

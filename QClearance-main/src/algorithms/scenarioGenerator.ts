@@ -10,6 +10,7 @@ import type {
     UncertaintyLevel,
     WeatherCondition,
 } from "@/types/aircraft";
+import { DECLARED_EMERGENCY_LEVEL, MAX_SCENARIO_AIRCRAFT } from "@/types/aircraft";
 import { SCENARIO_LABELS } from "@/types/scenario";
 
 export class ScenarioValidationError extends Error {
@@ -142,13 +143,17 @@ export function validateScenario(config: ScenarioConfig, aircraft: Aircraft[]): 
   if (aircraftCount < 1) {
     throw new ScenarioValidationError(`aircraftCount must be >= 1, got ${aircraftCount}`);
   }
-  if (aircraftCount > 500) {
-    throw new ScenarioValidationError(`aircraftCount must be <= 500, got ${aircraftCount}`);
+  if (aircraftCount > MAX_SCENARIO_AIRCRAFT) {
+    throw new ScenarioValidationError(`aircraftCount must be <= ${MAX_SCENARIO_AIRCRAFT}, got ${aircraftCount}`);
   }
   if (aircraft.length !== aircraftCount) {
     throw new ScenarioValidationError(
       `Expected ${aircraftCount} aircraft but generator produced ${aircraft.length}`,
     );
+  }
+  const aircraftIds = aircraft.map((item) => item.aircraft_id);
+  if (new Set(aircraftIds).size !== aircraftIds.length) {
+    throw new ScenarioValidationError("Aircraft IDs must be unique within a scenario");
   }
   const ids = new Set<string>();
   for (const a of aircraft) {
@@ -241,10 +246,15 @@ export function generateScenario(config: ScenarioConfig): Scenario {
     aircraft[Math.floor(aircraft.length / 2)].fuel_criticality = 8.6;
     aircraft[Math.floor(aircraft.length / 2)].fuel_remaining = 18;
   }
-  // S5: raise emergency_level on 1-2 aircraft
+  // S5 declares two emergency aircraft (or one when the scenario has one flight).
   if (scenarioType === "S5" && aircraft.length >= 1) {
-    aircraft[0].emergency_level = 8.9;
+    aircraft[0].emergency_level = Math.max(8.9, DECLARED_EMERGENCY_LEVEL);
     aircraft[0].risk = 8.3;
+    if (aircraft.length >= 2) {
+      const secondEmergencyIndex = Math.floor(aircraft.length / 2);
+      aircraft[secondEmergencyIndex].emergency_level = Math.max(8.1, DECLARED_EMERGENCY_LEVEL);
+      aircraft[secondEmergencyIndex].risk = Math.max(aircraft[secondEmergencyIndex].risk, 7.5);
+    }
   }
 
   validateScenario(config, aircraft);

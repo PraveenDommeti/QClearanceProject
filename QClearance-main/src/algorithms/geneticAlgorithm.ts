@@ -88,6 +88,9 @@ export function runGaOptimization(
     .map((item) => item.aircraft_id);
   const priorityIds = [...normalized]
     .sort((a, b) => {
+      const rankA = (a as Aircraft & { topsis_rank?: number }).topsis_rank;
+      const rankB = (b as Aircraft & { topsis_rank?: number }).topsis_rank;
+      if (rankA !== undefined && rankB !== undefined && rankA !== rankB) return rankA - rankB;
       const scoreA = (a as Aircraft & { topsis_score?: number }).topsis_score ?? 0;
       const scoreB = (b as Aircraft & { topsis_score?: number }).topsis_score ?? 0;
       return scoreB - scoreA || getEtaNominal(a) - getEtaNominal(b);

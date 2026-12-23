@@ -100,11 +100,12 @@ export class QUBOSequencer {
           const next = this.aircraft[j];
           const nextPriority = (next as Aircraft & { topsis_score?: number }).topsis_score
             ?? ((next as Aircraft & { fuzzy_score?: number }).fuzzy_score ?? 5) / 10;
-          const gap = Math.max(previous.runway_occupancy_time, next.required_separation);
-          const nextStart = Math.max(previousEnd + gap, getEtaNominal(next));
+          const minimumHeadway = Math.max(previous.runway_occupancy_time, next.required_separation);
+          const waitAfterPrevious = Math.max(0, minimumHeadway - previous.runway_occupancy_time);
+          const nextStart = Math.max(previousStart + minimumHeadway, getEtaNominal(next));
           const nextDelay = Math.max(0, nextStart - getEtaNominal(next));
           const transitionCost = nextDelay * (1 + nextPriority * 2)
-            + Math.max(0, getEtaNominal(next) - previousEnd - gap) * 0.15;
+            + Math.max(0, getEtaNominal(next) - previousEnd - waitAfterPrevious) * 0.15;
           const left = this.variableIndex(i, p);
           const right = this.variableIndex(j, p + 1);
           this.addQuadratic(Q, left, right, transitionCost);
@@ -149,6 +150,9 @@ export class QUBOSequencer {
 
     const byEta = [...this.aircraft].sort((a, b) => getEtaNominal(a) - getEtaNominal(b));
     const byPriority = [...this.aircraft].sort((a, b) => {
+      const rankA = (a as Aircraft & { topsis_rank?: number }).topsis_rank;
+      const rankB = (b as Aircraft & { topsis_rank?: number }).topsis_rank;
+      if (rankA !== undefined && rankB !== undefined && rankA !== rankB) return rankA - rankB;
       const pa = (a as Aircraft & { topsis_score?: number }).topsis_score ?? 0;
       const pb = (b as Aircraft & { topsis_score?: number }).topsis_score ?? 0;
       return pb - pa || getEtaNominal(a) - getEtaNominal(b);

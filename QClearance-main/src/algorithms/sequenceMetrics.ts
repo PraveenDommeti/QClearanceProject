@@ -1,5 +1,5 @@
 import { getEtaNominal, getEtaUpper, normalizeAircraft } from "@/lib/aircraftModel";
-import type { Aircraft } from "@/types/aircraft";
+import { isDeclaredEmergency, type Aircraft } from "@/types/aircraft";
 import type { SequenceMetricsRow } from "@/types/sequencing";
 
 export type { SequenceMetricsRow };
@@ -13,18 +13,22 @@ export interface SequenceMetrics {
   max_delay: number;
   weighted_delay: number;
   priority_order_cost: number;
+  emergency_priority_violations: number;
   priority_satisfaction: number;
   makespan: number;
   rows: SequenceMetricsRow[];
 }
 
 export function sequenceObjective(metrics: Pick<SequenceMetrics,
-  "violations" | "weighted_delay" | "total_delay" | "makespan" | "priority_order_cost">): number {
-  return metrics.violations * 1_000_000
+  "violations" | "weighted_delay" | "total_delay" | "makespan" | "priority_order_cost" | "emergency_priority_violations">): number {
+  // Keep hard schedule feasibility first, then emergency service priority,
+  // then overall TOPSIS rank adherence, ahead of ordinary delay improvements.
+  return metrics.violations * 1_000_000_000_000
+    + metrics.emergency_priority_violations * 1_000_000_000
+    + metrics.priority_order_cost * 1_000_000
     + metrics.weighted_delay
     + metrics.total_delay * 0.25
     + metrics.makespan * 0.02
-    + metrics.priority_order_cost * 20;
 }
 
 /**
@@ -51,12 +55,12 @@ export function validateAndComputeMetrics(
   let violations = 0;
   let totalDelay = 0;
   let weightedDelay = 0;
-  let priorityOrderCost = 0;
   let maxDelay = 0;
   let currentTime = 0;
   let previousAircraft: Aircraft | null = null;
   let firstScheduled = 0;
-  const priorities: number[] = [];
+  const priorities: Array<{ score: number; rank?: number }> = [];
+  const orderedFlights: Array<{ aircraft: Aircraft; scheduledTime: number }> = [];
 
   for (let idx = 0; idx < sequence.length; idx++) {
     const aircraftId = sequence[idx];
@@ -87,9 +91,10 @@ export function validateAndComputeMetrics(
       ? Math.max(previousAircraft.runway_occupancy_time, normalized.required_separation)
       : 0;
     const earliest = previousAircraft
-      ? currentTime + requiredGap
+      ? currentTime + Math.max(0, requiredGap - previousAircraft.runway_occupancy_time)
       : nominal;
     const scheduled = Math.max(earliest, nominal);
+    orderedFlights.push({ aircraft: normalized, scheduledTime: scheduled });
     const delay = Math.max(0, scheduled - nominal);
     const upperViolation = scheduled > getEtaUpper(normalized) + 1e-9;
     const duplicateViolation = seen.size !== idx + 1;
@@ -101,7 +106,10 @@ export function validateAndComputeMetrics(
 
     const prioritized = normalized as Aircraft & { topsis_score?: number; fuzzy_score?: number };
     const priority = Math.max(0, Math.min(1, prioritized.topsis_score ?? (prioritized.fuzzy_score ?? 0) / 10));
-    priorities.push(priority);
+    priorities.push({
+      score: priority,
+      rank: (normalized as Aircraft & { topsis_rank?: number }).topsis_rank,
+    });
 
     rows.push({
       aircraft_id: aircraftId,
@@ -117,7 +125,6 @@ export function validateAndComputeMetrics(
     totalDelay += delay;
     if (delay > maxDelay) maxDelay = delay;
     weightedDelay += delay * (1 + normalized.risk / 10 + normalized.fuel_criticality / 20 + priority);
-    priorityOrderCost += priority * idx;
     if (violation) violations += 1;
 
     currentTime = scheduled + normalized.runway_occupancy_time;
@@ -131,21 +138,40 @@ export function validateAndComputeMetrics(
   const count = sequence.length || 1;
   const avgDelay = totalDelay / count;
 
-  // Concordance / Priority satisfaction (% of flight pairs where earlier flight has >= priority)
-  let concordantPairs = 0;
+  // Count rank inversions: each pair placed against TOPSIS preference is a
+  // priority-order cost. Lower cost means closer adherence to the ranking.
+  let priorityInversions = 0;
   let totalPairs = 0;
   for (let i = 0; i < priorities.length; i++) {
     for (let j = i + 1; j < priorities.length; j++) {
       totalPairs++;
-      // If earlier flight has higher or equal priority, or priorities are very close, it's satisfied
-      if (priorities[i] >= priorities[j] - 0.05) {
-        concordantPairs++;
-      }
+      const first = priorities[i];
+      const second = priorities[j];
+      const inverted = first.rank !== undefined && second.rank !== undefined
+        ? first.rank > second.rank
+        : first.score < second.score - 1e-12;
+      if (inverted) priorityInversions++;
     }
   }
   const prioritySatisfaction = totalPairs > 0
-    ? Math.round((concordantPairs / totalPairs) * 1000) / 10
+    ? Math.round(((totalPairs - priorityInversions) / totalPairs) * 1000) / 10
     : 100;
+
+  // A declared emergency is operationally ready once its nominal ETA has
+  // arrived. Count only normal operations that start after that time but are
+  // still placed ahead of it; an operation already underway is not preempted.
+  let emergencyPriorityViolations = 0;
+  for (let emergencyIndex = 0; emergencyIndex < orderedFlights.length; emergencyIndex++) {
+    const emergency = orderedFlights[emergencyIndex].aircraft;
+    if (!isDeclaredEmergency(emergency)) continue;
+    const emergencyEta = getEtaNominal(emergency);
+    for (let earlierIndex = 0; earlierIndex < emergencyIndex; earlierIndex++) {
+      const earlier = orderedFlights[earlierIndex];
+      if (!isDeclaredEmergency(earlier.aircraft) && earlier.scheduledTime + 1e-9 >= emergencyEta) {
+        emergencyPriorityViolations++;
+      }
+    }
+  }
 
   return {
     sequence,
@@ -155,9 +181,8 @@ export function validateAndComputeMetrics(
     average_delay: Math.round(avgDelay * 1000) / 1000,
     max_delay: Math.round(maxDelay * 1000) / 1000,
     weighted_delay: Math.round(weightedDelay * 1000) / 1000,
-    priority_order_cost: Object.keys(aircraftMap).length > 1
-      ? Math.round((priorityOrderCost / (Object.keys(aircraftMap).length * (Object.keys(aircraftMap).length - 1))) * 10000) / 10000
-      : 0,
+    priority_order_cost: priorityInversions,
+    emergency_priority_violations: emergencyPriorityViolations,
     priority_satisfaction: prioritySatisfaction,
     makespan: Math.round(makespan * 1000) / 1000,
     rows,

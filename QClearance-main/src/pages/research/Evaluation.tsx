@@ -1,5 +1,6 @@
 import ResearchAppLayout from "@/components/ResearchAppLayout";
 import PipelineStepper from "@/components/research/PipelineStepper";
+import { Link } from "react-router-dom";
 import ScheduleGantt from "@/components/research/ScheduleGantt";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,11 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useResearch } from "@/contexts/ResearchPipelineContext";
+import { isDeclaredEmergency } from "@/types/aircraft";
 import {
     Award,
     BarChart3,
     CalendarClock,
     Clock,
+    CheckCircle2,
     Compass,
     Download,
     FileSpreadsheet,
@@ -23,7 +26,8 @@ import {
     TrendingDown,
     Zap
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
     Bar,
     BarChart,
@@ -40,12 +44,25 @@ import {
     YAxis,
 } from "recharts";
 
+const EVALUATED_METHODS = ["FCFS", "GREEDY", "GA", "QUBO"] as const;
+const METHOD_ORDER: Record<(typeof EVALUATED_METHODS)[number], number> = {
+  FCFS: 0,
+  GREEDY: 1,
+  GA: 2,
+  QUBO: 3,
+};
+
 export default function Evaluation() {
   const {
     currentScenario,
     baselineResults,
     optimizationResults,
     humanAdjustedResult,
+    humanReviewState,
+    prioritizedAircraft,
+    initHumanReview,
+    acceptHumanReview,
+    rejectHumanReview,
     allEvaluationResults,
     monteCarloResults,
     runMonteCarlo,
@@ -59,26 +76,44 @@ export default function Evaluation() {
   const [evaluationStage, setEvaluationStage] = useState("Ready to evaluate");
 
   const reference = baselineResults.find((r) => r.method === "FCFS");
+  const comparisonResults = useMemo(
+    () => allEvaluationResults
+      .filter((result) => EVALUATED_METHODS.includes(result.method as (typeof EVALUATED_METHODS)[number]))
+      .sort((a, b) => METHOD_ORDER[a.method as (typeof EVALUATED_METHODS)[number]] - METHOD_ORDER[b.method as (typeof EVALUATED_METHODS)[number]]),
+    [allEvaluationResults],
+  );
+  const hasCompleteFourModelResults = EVALUATED_METHODS.every((method) =>
+    comparisonResults.some((result) => result.method === method),
+  );
 
-  // Determine top-performing models across different criteria
+  // Report all metric leaders. Keep tied methods together so display order
+  // cannot silently choose a preferred algorithm.
   const winners = useMemo(() => {
-    if (allEvaluationResults.length === 0) return null;
+    if (comparisonResults.length === 0) return null;
 
-    const feasible = allEvaluationResults.filter((r) => r.feasible);
-    const pool = feasible.length > 0 ? feasible : allEvaluationResults;
+    const feasible = comparisonResults.filter((r) => r.feasible);
+    if (feasible.length === 0) return null;
+    const tiedLeaders = <T,>(items: T[], metric: (item: T) => number, direction: "min" | "max" = "min") => {
+      const values = items.map(metric);
+      const best = direction === "min" ? Math.min(...values) : Math.max(...values);
+      return items.filter((item) => Math.abs(metric(item) - best) <= 1e-9);
+    };
+    const rankedFeasible = [...feasible].sort((a, b) => a.objective_value - b.objective_value);
+    const bestObjective = rankedFeasible[0].objective_value;
+    const bestOverall = rankedFeasible.filter((result) => Math.abs(result.objective_value - bestObjective) <= 1e-9);
 
-    const lowestDelay = [...pool].sort((a, b) => a.total_delay - b.total_delay)[0];
-    const highestPriority = [...pool].sort((a, b) => b.priority_satisfaction - a.priority_satisfaction)[0];
-    const shortestMakespan = [...pool].sort((a, b) => a.makespan - b.makespan)[0];
-    const fastest = [...allEvaluationResults].sort((a, b) => a.runtime_ms - b.runtime_ms)[0];
-    const bestOverall = [...pool].sort((a, b) => a.objective_value - b.objective_value)[0];
-
-    return { lowestDelay, highestPriority, shortestMakespan, fastest, bestOverall };
-  }, [allEvaluationResults]);
+    return {
+      lowestDelay: tiedLeaders(comparisonResults, (r) => r.total_delay),
+      highestPriority: tiedLeaders(comparisonResults, (r) => r.priority_satisfaction, "max"),
+      shortestMakespan: tiedLeaders(comparisonResults, (r) => r.makespan),
+      fastest: tiedLeaders(comparisonResults, (r) => r.runtime_ms),
+      bestOverall,
+    };
+  }, [comparisonResults]);
 
   // Format data for Recharts Bar Chart
   const barChartData = useMemo(() => {
-    return allEvaluationResults.map((r) => ({
+    return comparisonResults.map((r) => ({
       name: r.method,
       "Total Delay (min)": Number(r.total_delay.toFixed(1)),
       "Avg Delay (min)": Number(r.average_delay.toFixed(1)),
@@ -86,15 +121,15 @@ export default function Evaluation() {
       "Priority (%)": Number(r.priority_satisfaction.toFixed(0)),
       runtime_ms: r.runtime_ms,
     }));
-  }, [allEvaluationResults]);
+  }, [comparisonResults]);
 
   // Format data for Recharts Radar Chart (Normalized scores 0-100)
   const radarData = useMemo(() => {
-    if (allEvaluationResults.length === 0) return [];
+    if (comparisonResults.length === 0) return [];
 
-    const maxDelay = Math.max(...allEvaluationResults.map((r) => r.total_delay), 1);
-    const maxMakespan = Math.max(...allEvaluationResults.map((r) => r.makespan), 1);
-    const maxRuntime = Math.max(...allEvaluationResults.map((r) => r.runtime_ms), 1);
+    const maxDelay = Math.max(...comparisonResults.map((r) => r.total_delay), 1);
+    const maxMakespan = Math.max(...comparisonResults.map((r) => r.makespan), 1);
+    const maxRuntime = Math.max(...comparisonResults.map((r) => r.runtime_ms), 1);
 
     const dimensions = [
       { key: "delayEfficiency", label: "Delay Efficiency" },
@@ -106,7 +141,7 @@ export default function Evaluation() {
 
     return dimensions.map(({ label, key }) => {
       const point: Record<string, string | number> = { dimension: label };
-      allEvaluationResults.forEach((r) => {
+      comparisonResults.forEach((r) => {
         let score = 50;
         if (key === "delayEfficiency") {
           score = Math.max(10, Math.min(100, 100 - (r.total_delay / maxDelay) * 70));
@@ -123,7 +158,7 @@ export default function Evaluation() {
       });
       return point;
     });
-  }, [allEvaluationResults]);
+  }, [comparisonResults]);
 
   const handleRunMonteCarlo = () => {
     setIsSimulating(true);
@@ -147,7 +182,7 @@ export default function Evaluation() {
   };
 
   const handleExportCSV = () => {
-    if (allEvaluationResults.length === 0) return;
+    if (comparisonResults.length === 0) return;
     const headers = [
       "Method",
       "Feasible",
@@ -155,18 +190,22 @@ export default function Evaluation() {
       "Avg Delay (min)",
       "Max Delay (min)",
       "Priority Satisfaction (%)",
+      "TOPSIS Priority Inversions",
+      "Emergency Priority Violations",
       "Makespan (min)",
       "Violations",
       "Runtime (ms)",
       "Objective Value",
     ];
-    const rows = allEvaluationResults.map((r) => [
+    const rows = comparisonResults.map((r) => [
       r.method,
       r.feasible ? "Yes" : "No",
       r.total_delay.toFixed(2),
       r.average_delay.toFixed(2),
       r.max_delay.toFixed(2),
       r.priority_satisfaction.toFixed(1),
+      r.priority_order_cost,
+      r.emergency_priority_violations,
       r.makespan.toFixed(2),
       r.constraint_violations,
       r.runtime_ms.toFixed(1),
@@ -186,7 +225,7 @@ export default function Evaluation() {
   };
 
   const handleExportJSON = () => {
-    if (allEvaluationResults.length === 0) return;
+    if (comparisonResults.length === 0) return;
     const dataStr =
       "data:text/json;charset=utf-8," +
       encodeURIComponent(
@@ -194,7 +233,7 @@ export default function Evaluation() {
           {
             scenario: currentScenario,
             evaluationDate: new Date().toISOString(),
-            models: allEvaluationResults,
+            models: comparisonResults,
             monteCarlo: monteCarloResults,
           },
           null,
@@ -210,8 +249,37 @@ export default function Evaluation() {
   };
 
   const selectedResult =
-    allEvaluationResults.find((r) => r.method === selectedTimelineMethod) ||
-    allEvaluationResults[0];
+    comparisonResults.find((r) => r.method === selectedTimelineMethod) ||
+    comparisonResults[0];
+
+  useEffect(() => {
+    if (!humanReviewState && winners?.bestOverall.length === 1) {
+      initHumanReview(winners.bestOverall[0].method);
+    }
+  }, [humanReviewState, initHumanReview, winners]);
+
+  const emergencyResponse = (result: typeof comparisonResults[number]) => {
+    const emergencyIds = new Set(
+      prioritizedAircraft
+        .filter(isDeclaredEmergency)
+        .map((aircraft) => aircraft.aircraft_id),
+    );
+    return result.rows?.find((row) => emergencyIds.has(row.aircraft_id))?.scheduled_time ?? null;
+  };
+  const performanceChartData = comparisonResults.map((result) => ({
+    method: result.method,
+    averageDelay: result.average_delay,
+    emergencyResponse: emergencyResponse(result),
+    safetyViolations: result.constraint_violations,
+    priorityInversions: result.priority_order_cost,
+    emergencyPriorityViolations: result.emergency_priority_violations,
+    computationTime: result.runtime_ms,
+  }));
+
+  const recommended = winners?.bestOverall.length === 1 ? winners.bestOverall[0] : null;
+  const recommendedAircraft = recommended
+    ? prioritizedAircraft.find((aircraft) => aircraft.aircraft_id === recommended.sequence[0])
+    : null;
 
   return (
     <ResearchAppLayout subtitle="Phase 4 — Four-Model Evaluation & Comparison">
@@ -229,6 +297,7 @@ export default function Evaluation() {
             <p className="mt-1 text-sm text-muted-foreground max-w-2xl">
               Run FCFS, Greedy, Genetic Algorithm, and QUBO on the same scenario, then compare delay,
               throughput, priority adherence, feasibility, and runtime in one evaluation workspace.
+              FCFS is the arrival-time baseline; GA and QUBO optimize TOPSIS rank while preserving schedule constraints.
             </p>
           </div>
 
@@ -240,13 +309,13 @@ export default function Evaluation() {
               className="gap-1.5 text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              {isEvaluating ? "Analyzing Models..." : allEvaluationResults.length > 0 ? "Re-run Four Models" : "Run Four Models"}
+              {isEvaluating ? "Analyzing Models..." : comparisonResults.length > 0 ? "Re-run Four Models" : "Run Four Models"}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExportCSV}
-              disabled={allEvaluationResults.length === 0}
+              disabled={comparisonResults.length === 0}
               className="gap-1.5 text-xs"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
@@ -256,7 +325,7 @@ export default function Evaluation() {
               variant="outline"
               size="sm"
               onClick={handleExportJSON}
-              disabled={allEvaluationResults.length === 0}
+              disabled={comparisonResults.length === 0}
               className="gap-1.5 text-xs"
             >
               <Download className="w-3.5 h-3.5 text-blue-400" />
@@ -265,7 +334,7 @@ export default function Evaluation() {
             <Button
               size="sm"
               onClick={handleRunMonteCarlo}
-              disabled={allEvaluationResults.length === 0 || isSimulating}
+              disabled={comparisonResults.length === 0 || isSimulating}
               className="gap-1.5 text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
@@ -290,7 +359,7 @@ export default function Evaluation() {
         )}
 
         {/* Empty state check */}
-        {allEvaluationResults.length === 0 ? (
+        {comparisonResults.length === 0 ? (
           <Card className="glass-panel-dark border-white/10">
             <CardContent className="flex flex-wrap items-center justify-between gap-4 py-8">
               <div>
@@ -316,16 +385,16 @@ export default function Evaluation() {
                   </div>
                   <CardHeader className="pb-1">
                     <span className="text-[11px] text-emerald-400 font-semibold uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-3 h-3" /> Best Overall Model
+                      <Sparkles className="w-3 h-3" /> Best Feasible Objective
                     </span>
                   </CardHeader>
                   <CardContent>
                     <div className="text-xl font-bold font-mono text-foreground flex items-center gap-2">
-                      {winners.bestOverall.method}
-                      <Badge className="bg-emerald-500/20 text-emerald-400 text-[10px]">Leader</Badge>
+                      {winners.bestOverall.map((result) => result.method).join(", ")}
+                      <Badge className="bg-emerald-500/20 text-emerald-400 text-[10px]">{winners.bestOverall.length > 1 ? "Tie" : "Best"}</Badge>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Objective Score: <strong className="text-foreground">{winners.bestOverall.objective_value.toFixed(1)}</strong>
+                      Composite objective: <strong className="text-foreground">{winners.bestOverall[0].objective_value.toFixed(3)}</strong>
                     </p>
                   </CardContent>
                 </Card>
@@ -341,10 +410,10 @@ export default function Evaluation() {
                   </CardHeader>
                   <CardContent>
                     <div className="text-xl font-bold font-mono text-foreground flex items-center gap-2">
-                      {winners.lowestDelay.method}
+                      {winners.lowestDelay.map((result) => result.method).join(", ")}{winners.lowestDelay.length > 1 ? " (tie)" : ""}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Total Delay: <strong className="text-blue-400">{winners.lowestDelay.total_delay.toFixed(1)} min</strong>
+                      Total Delay: <strong className="text-blue-400">{winners.lowestDelay[0].total_delay.toFixed(3)} min</strong>
                     </p>
                   </CardContent>
                 </Card>
@@ -360,10 +429,10 @@ export default function Evaluation() {
                   </CardHeader>
                   <CardContent>
                     <div className="text-xl font-bold font-mono text-foreground flex items-center gap-2">
-                      {winners.highestPriority.method}
+                      {winners.highestPriority.map((result) => result.method).join(", ")}{winners.highestPriority.length > 1 ? " (tie)" : ""}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Concordance: <strong className="text-violet-400">{winners.highestPriority.priority_satisfaction.toFixed(0)}%</strong>
+                      Concordance: <strong className="text-violet-400">{winners.highestPriority[0].priority_satisfaction.toFixed(0)}%</strong>
                     </p>
                   </CardContent>
                 </Card>
@@ -379,14 +448,241 @@ export default function Evaluation() {
                   </CardHeader>
                   <CardContent>
                     <div className="text-xl font-bold font-mono text-foreground flex items-center gap-2">
-                      {winners.fastest.method}
+                      {winners.fastest.map((result) => result.method).join(", ")}{winners.fastest.length > 1 ? " (tie)" : ""}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Execution: <strong className="text-amber-400">{winners.fastest.runtime_ms.toFixed(1)} ms</strong>
+                      Execution: <strong className="text-amber-400">{winners.fastest[0].runtime_ms.toFixed(2)} ms</strong>
                     </p>
                   </CardContent>
                 </Card>
               </div>
+            )}
+
+            {recommended && (
+              <Card className="glass-panel-dark border-emerald-500/30 bg-emerald-500/5">
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <CardTitle className="text-base flex items-center gap-2">
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                        Human-in-the-Loop Review
+                      </CardTitle>
+                      <CardDescription>
+                        Recommended sequence from the four-model comparison. The controller makes the final decision.
+                      </CardDescription>
+                    </div>
+                    <Badge className="bg-emerald-500/20 text-emerald-400">
+                      Recommended: {recommended.method}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="rounded-lg border border-white/10 bg-background/30 p-4">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Recommended sequence</p>
+                    <p className="mt-2 font-mono text-sm font-semibold break-words">
+                      {recommended.sequence.join(" → ")}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="mb-2 text-xs font-semibold text-foreground">Reasons</p>
+                    <ul className="grid gap-1.5 text-xs text-muted-foreground md:grid-cols-2">
+                      <li>• {recommendedAircraft?.aircraft_id ?? recommended.sequence[0]} is first under the selected objective.</li>
+                      <li>• {recommended.feasible ? "Runway separation and ETA constraints are satisfied." : "Constraint violations require controller review."}</li>
+                      <li>• Priority adherence: {recommended.priority_satisfaction.toFixed(1)}%.</li>
+                      <li>• Average delay: {recommended.average_delay.toFixed(2)} minutes.</li>
+                    </ul>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        if (!humanReviewState) {
+                          toast.info("Opening the recommended sequence for controller review");
+                          return;
+                        }
+                        acceptHumanReview("Approved from model evaluation");
+                      }}
+                      disabled={!humanReviewState}
+                      className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-500"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Approve
+                    </Button>
+                    <Button asChild size="sm" variant="outline" className="gap-1.5">
+                      <Link to="/research/review">Modify</Link>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => rejectHumanReview("Rejected from model evaluation")}
+                      disabled={!humanReviewState}
+                    >
+                      Reject
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {winners && winners.bestOverall.length > 1 && (
+              <Card className="glass-panel-dark border-amber-400/30 bg-amber-400/5">
+                <CardHeader>
+                  <CardTitle className="text-base">No unique best model</CardTitle>
+                  <CardDescription>
+                    {winners.bestOverall.map((result) => result.method).join(", ")} tie on the best feasible composite objective ({winners.bestOverall[0].objective_value.toFixed(3)}). Review their sequences and metrics before choosing one.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button asChild size="sm" variant="outline"><Link to="/research/review">Open Controller Review</Link></Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {comparisonResults.length > 0 && !winners && (
+              <Card className="border-destructive/40 bg-destructive/5">
+                <CardHeader>
+                  <CardTitle className="text-base text-destructive">No feasible sequence to recommend</CardTitle>
+                  <CardDescription>
+                    Every evaluated method has schedule constraint violations. Review the violation details and rerun or modify the sequence before approval.
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            )}
+
+            <Card className="glass-panel-dark border-white/10">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-base">Phase 7 • Final Performance Evaluation</CardTitle>
+                <CardDescription>
+                  Compare actual results from FCFS, Greedy, GA, and QUBO, all evaluated against the current scenario.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                {hasCompleteFourModelResults ? <>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader className="bg-muted/40">
+                      <TableRow>
+                        <TableHead>Method</TableHead>
+                        <TableHead className="text-right">Avg Delay (min)</TableHead>
+                        <TableHead className="text-right">Emergency Response (min)</TableHead>
+                        <TableHead className="text-right">Schedule Violations</TableHead>
+                        <TableHead className="text-right">Emergency Priority Violations</TableHead>
+                        <TableHead className="text-right">Priority Inversions</TableHead>
+                        <TableHead className="text-right">Computation Time (ms)</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {comparisonResults.map((result) => (
+                        <TableRow key={`metrics-${result.method}`}>
+                          <TableCell className="font-semibold">{result.method}</TableCell>
+                          <TableCell className="text-right font-mono">{result.average_delay.toFixed(2)}</TableCell>
+                          <TableCell className="text-right font-mono">{emergencyResponse(result)?.toFixed(2) ?? "N/A"}</TableCell>
+                          <TableCell className="text-right font-mono">{result.constraint_violations}</TableCell>
+                          <TableCell className="text-right font-mono">{result.emergency_priority_violations}</TableCell>
+                          <TableCell className="text-right font-mono">{result.priority_order_cost}</TableCell>
+                          <TableCell className="text-right font-mono">{result.runtime_ms.toFixed(2)}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                <p className="px-4 py-3 text-[11px] text-muted-foreground">
+                  Emergency response is the scheduled service time of the first declared emergency (level 7+) from simulation time zero. Emergency priority violations count ready normal aircraft placed before an emergency; TOPSIS inversions count aircraft pairs out of rank order. Schedule violations count physical and sequence feasibility failures. Runtime is measured in milliseconds.
+                </p>
+                </> : <div className="px-6 py-10 text-center text-sm text-muted-foreground">
+                  Run all four models on the current scenario to populate the final comparison.
+                  <Button size="sm" className="ml-3" onClick={handleRunEvaluation} disabled={!currentScenario || isEvaluating}>
+                    {isEvaluating ? "Evaluating…" : "Run Four Models"}
+                  </Button>
+                </div>}
+              </CardContent>
+            </Card>
+
+            <section aria-labelledby="performance-charts-title" className="space-y-3">
+              <div>
+                <h3 id="performance-charts-title" className="text-base font-semibold">Performance Metric Comparisons</h3>
+                <p className="text-xs text-muted-foreground">Each chart uses the measured result for the same current scenario, including TOPSIS priority inversions.</p>
+              </div>
+              {!hasCompleteFourModelResults ? (
+                <Card className="glass-panel-dark border-white/10">
+                  <CardContent className="py-8 text-center text-sm text-muted-foreground">
+                    The four charts will appear after FCFS, Greedy, GA, and QUBO have all completed.
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                  {[
+                    { title: "Average Delay", dataKey: "averageDelay", unit: "min", color: "#818cf8", integer: false },
+                    { title: "Emergency Response Time", dataKey: "emergencyResponse", unit: "min", color: "#38bdf8", integer: false },
+                    { title: "Schedule Constraint Violations", dataKey: "safetyViolations", unit: "violations", color: "#34d399", integer: true },
+                    { title: "TOPSIS Priority Inversions", dataKey: "priorityInversions", unit: "inversions", color: "#a78bfa", integer: true },
+                    { title: "Emergency Priority Violations", dataKey: "emergencyPriorityViolations", unit: "violations", color: "#fb7185", integer: true },
+                    { title: "Computation Time", dataKey: "computationTime", unit: "ms", color: "#f59e0b", integer: false },
+                  ].map((chart) => (
+                    <Card key={chart.dataKey} className="glass-panel-dark border-white/10">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm">{chart.title}</CardTitle>
+                        <CardDescription>Lower values indicate less {chart.title.toLowerCase()}.</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="h-64 w-full">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={performanceChartData} margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#333" />
+                              <XAxis dataKey="method" stroke="#888" fontSize={11} />
+                              <YAxis allowDecimals={!chart.integer} stroke="#888" fontSize={10} />
+                              <Tooltip
+                                formatter={(value: number | null) => value == null ? ["N/A", chart.title] : [`${value.toFixed(chart.integer ? 0 : 2)} ${chart.unit}`, chart.title]}
+                                contentStyle={{ backgroundColor: "#1e1e2d", borderColor: "#444", borderRadius: 8, fontSize: 11 }}
+                              />
+                              <Bar dataKey={chart.dataKey} name={chart.title} fill={chart.color} radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </div>
+                        {chart.dataKey === "emergencyResponse" && prioritizedAircraft.every((aircraft) => !isDeclaredEmergency(aircraft)) && (
+                          <p className="text-[11px] text-muted-foreground text-center">N/A: this scenario has no emergency aircraft.</p>
+                        )}
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {hasCompleteFourModelResults && (
+              <Card className="glass-panel-dark border-white/10">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-base">Sequences Actually Evaluated</CardTitle>
+                  <CardDescription>Returned sequences and metrics from each method’s run on this scenario.</CardDescription>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader className="bg-muted/40">
+                        <TableRow>
+                          <TableHead>Method</TableHead>
+                          <TableHead>Sequence returned</TableHead>
+                          <TableHead className="text-right">TOPSIS adherence</TableHead>
+                          <TableHead className="text-right">Priority inversions</TableHead>
+                          <TableHead className="text-right">Feasible</TableHead>
+                          <TableHead className="text-right">Runtime (ms)</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {comparisonResults.map((result) => (
+                          <TableRow key={`trace-${result.method}`}>
+                            <TableCell className="font-semibold">{result.method}</TableCell>
+                            <TableCell className="font-mono text-xs whitespace-nowrap">{result.sequence.join(" → ")}</TableCell>
+                            <TableCell className="text-right font-mono">{result.priority_satisfaction.toFixed(1)}%</TableCell>
+                            <TableCell className="text-right font-mono">{result.priority_order_cost}</TableCell>
+                            <TableCell className="text-right">{result.feasible ? "Yes" : "No"}</TableCell>
+                            <TableCell className="text-right font-mono">{result.runtime_ms.toFixed(2)}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </CardContent>
+              </Card>
             )}
 
             {/* Interactive Visualizations Container */}
@@ -410,7 +706,7 @@ export default function Evaluation() {
                     </TabsList>
 
                     <Badge variant="outline" className="text-xs font-mono">
-                      {allEvaluationResults.length} Models Evaluated
+                      {comparisonResults.length} Models Evaluated
                     </Badge>
                   </div>
                 </CardHeader>
@@ -447,7 +743,7 @@ export default function Evaluation() {
                           <PolarRadiusAxis angle={30} domain={[0, 100]} stroke="#666" fontSize={10} />
                           <Tooltip contentStyle={{ backgroundColor: "#1e1e2d", borderColor: "#444", borderRadius: 8, fontSize: 12 }} />
                           <Legend wrapperStyle={{ fontSize: 12, paddingTop: 10 }} />
-                          {allEvaluationResults.map((r, i) => {
+                          {comparisonResults.map((r, i) => {
                             const colors = ["#38bdf8", "#34d399", "#a78bfa", "#f59e0b", "#ec4899"];
                             const color = colors[i % colors.length];
                             return (
@@ -553,7 +849,7 @@ export default function Evaluation() {
                     <div className="flex items-center gap-2 pb-2">
                       <span className="text-xs text-muted-foreground">Select Model Sequence:</span>
                       <div className="flex gap-1.5">
-                        {allEvaluationResults.map((r) => (
+                        {comparisonResults.map((r) => (
                           <Button
                             key={r.method}
                             size="sm"
@@ -610,7 +906,7 @@ export default function Evaluation() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {allEvaluationResults.map((result) => {
+                      {comparisonResults.map((result) => {
                         const isRef = result.method === "FCFS";
                         const refDelay = reference?.total_delay ?? 1;
                         const deltaPct = refDelay > 0
@@ -625,8 +921,8 @@ export default function Evaluation() {
                               {result.method === "HUMAN_ADJUSTED" && (
                                 <Badge className="bg-emerald-500/20 text-emerald-400 text-[10px] px-1.5 py-0">Human</Badge>
                               )}
-                              {result.method === winners?.bestOverall.method && (
-                                <Badge className="bg-amber-500/20 text-amber-400 text-[10px] px-1.5 py-0">★ Best</Badge>
+                              {winners?.bestOverall.some((leader) => result.method === leader.method) && (
+                                <Badge className="bg-amber-500/20 text-amber-400 text-[10px] px-1.5 py-0">{winners.bestOverall.length > 1 ? "Tied Best" : "Best"}</Badge>
                               )}
                             </TableCell>
                             <TableCell>

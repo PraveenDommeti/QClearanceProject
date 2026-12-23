@@ -56,12 +56,12 @@ export default function HumanReview() {
   // Initialize review if not yet started
   useEffect(() => {
     if (!humanReviewState && availableCandidates.length > 0) {
-      const best = availableCandidates.find((c) => c.method === "GA")
-        || availableCandidates.find((c) => c.method === "QUBO")
-        || availableCandidates[0];
+      const feasibleCandidates = availableCandidates.filter((candidate) => candidate.feasible);
+      const pool = feasibleCandidates.length > 0 ? feasibleCandidates : availableCandidates;
+      const best = [...pool].sort((a, b) => a.objective_value - b.objective_value)[0];
       if (best) {
         setSelectedBaseMethod(best.method);
-        initHumanReview(best.method);
+        initHumanReview();
       }
     }
   }, [humanReviewState, availableCandidates, initHumanReview]);

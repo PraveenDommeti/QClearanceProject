@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SCENARIO_LABELS } from "@/types/scenario";
 import type { ScenarioType, UncertaintyLevel } from "@/types/scenario";
+import { MAX_SCENARIO_AIRCRAFT } from "@/types/aircraft";
 
 const scenarioTypes = Object.keys(SCENARIO_LABELS) as ScenarioType[];
 const uncertaintyLevels: UncertaintyLevel[] = ["LOW", "MEDIUM", "HIGH"];
@@ -10,7 +11,7 @@ export const rangeSchema = z.object({ min: z.number(), max: z.number() });
 export const settingsSchema = z.object({
   simulationDefaults: z.object({
     scenarioType: z.enum([scenarioTypes[0], ...scenarioTypes.slice(1)] as [string, ...string[]]),
-    aircraftCount: z.number().int().min(1).max(100),
+    aircraftCount: z.number().int().min(1).max(MAX_SCENARIO_AIRCRAFT),
     uncertaintyLevel: z.enum([uncertaintyLevels[0], ...uncertaintyLevels.slice(1)] as [string, ...string[]]),
     seed: z.number().int(),
     timeHorizonMinutes: z.number().positive(),

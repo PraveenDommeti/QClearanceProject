@@ -1,6 +1,6 @@
 import { validateAndComputeMetrics } from "@/algorithms/sequenceMetrics";
 import { getEtaNominal, getEtaUpper, normalizeAircraft } from "@/lib/aircraftModel";
-import type { Aircraft } from "@/types/aircraft";
+import { isDeclaredEmergency, type Aircraft } from "@/types/aircraft";
 
 export interface GreedyOptions {
   urgencyReward?: number;
@@ -38,16 +38,30 @@ export function solveGreedy(
     let chosenId: string | null = null;
     let chosenCost = Infinity;
     let chosenStart = clock;
+    const hasFeasibleReadyEmergency = [...remaining].some((id) => {
+      const candidate = byId.get(id)!;
+      const gap = previous ? Math.max(previous.runway_occupancy_time, candidate.required_separation) : 0;
+      const readyAt = previous
+        ? clock + Math.max(0, gap - previous.runway_occupancy_time)
+        : clock;
+      const start = Math.max(readyAt, getEtaNominal(candidate));
+      return isDeclaredEmergency(candidate)
+        && getEtaNominal(candidate) <= readyAt
+        && start <= getEtaUpper(candidate);
+    });
 
     for (const id of remaining) {
       const candidate = byId.get(id)!;
-      const gap = previous ? Math.max(previous.runway_occupancy_time, candidate.required_separation) : 0;
-      const start = Math.max(clock + gap, getEtaNominal(candidate));
+      const minimumHeadway = previous ? Math.max(previous.runway_occupancy_time, candidate.required_separation) : 0;
+      const waitAfterPrevious = previous ? Math.max(0, minimumHeadway - previous.runway_occupancy_time) : 0;
+      const nextAvailable = clock + waitAfterPrevious;
+      const start = Math.max(nextAvailable, getEtaNominal(candidate));
       const delay = Math.max(0, start - getEtaNominal(candidate));
-      const idle = Math.max(0, getEtaNominal(candidate) - (clock + gap));
+      const idle = Math.max(0, getEtaNominal(candidate) - nextAvailable);
       const urgency = urgencyOf(candidate);
       const missedWindow = start > getEtaUpper(candidate) ? 100_000 : 0;
-      const cost = missedWindow + delay * (1 + urgency * 2) + idle * idleTimeWeight - urgency * urgencyReward;
+      const emergencyPriorityPenalty = hasFeasibleReadyEmergency && !isDeclaredEmergency(candidate) ? 1_000_000_000 : 0;
+      const cost = emergencyPriorityPenalty + missedWindow + delay * (1 + urgency * 2) + idle * idleTimeWeight - urgency * urgencyReward;
 
       if (cost < chosenCost || (cost === chosenCost && getEtaNominal(candidate) < getEtaNominal(byId.get(chosenId ?? id)!))) {
         chosenId = id;

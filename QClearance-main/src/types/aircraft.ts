@@ -4,6 +4,13 @@ export type UncertaintyLevel = "LOW" | "MEDIUM" | "HIGH";
 
 export type WeatherCondition = "Clear" | "Cloudy" | "Moderate" | "Severe" | "Extreme";
 
+export const DECLARED_EMERGENCY_LEVEL = 7;
+export const MAX_SCENARIO_AIRCRAFT = 500;
+
+export function isDeclaredEmergency(aircraft: Pick<Aircraft, "emergency_level">): boolean {
+  return aircraft.emergency_level >= DECLARED_EMERGENCY_LEVEL;
+}
+
 export interface Aircraft {
   aircraft_id: string;
   airline?: string;

@@ -56,6 +56,59 @@ describe("sequencing engines", () => {
     expect(fcfs.priority_satisfaction).toBeLessThanOrEqual(100);
   });
 
+  it("uses TOPSIS rank as the primary feasible sequence objective", () => {
+    const rankedAircraft = enrichAircraftList(
+      scenario.aircraft.slice(0, 4).map((aircraft) => ({
+        ...aircraft,
+        eta_nominal: 10,
+        arrival_estimate: 10,
+        eta_lower: 0,
+        arrival_lower: 0,
+        eta_upper: 100,
+        arrival_upper: 100,
+      })),
+      new Map(),
+      scenario.aircraft.slice(0, 4).map((aircraft, index) => ({
+        aircraft_id: aircraft.aircraft_id,
+        criterionValues: {},
+        normalizedValues: {},
+        weightedValues: {},
+        positiveDistance: 1,
+        negativeDistance: 2,
+        score: [0.21, 0.33, 0.71, 0.62][index],
+        rank: [4, 3, 1, 2][index],
+      })),
+    );
+    const expected = [...rankedAircraft]
+      .sort((a, b) => (a.topsis_rank ?? Infinity) - (b.topsis_rank ?? Infinity))
+      .map((aircraft) => aircraft.aircraft_id);
+    const ga = runGaOptimization(rankedAircraft, { generations: 8, populationSize: 8, seed: 9 });
+    const qubo = new QUBOSequencer(rankedAircraft).solveQubo();
+
+    expect(ga.sequence).toEqual(expected);
+    expect(qubo.sequence).toEqual(expected);
+    expect(ga.priority_satisfaction).toBe(100);
+    expect(qubo.feasible).toBe(true);
+  });
+
+  it("applies minimum runway headway once rather than adding occupancy twice", () => {
+    const pair = scenario.aircraft.slice(0, 2).map((aircraft) => ({
+      ...aircraft,
+      eta_nominal: 10,
+      arrival_estimate: 10,
+      eta_lower: 0,
+      arrival_lower: 0,
+      eta_upper: 100,
+      arrival_upper: 100,
+    }));
+    const metrics = validateAndComputeMetrics(pair.map((aircraft) => aircraft.aircraft_id),
+      Object.fromEntries(pair.map((aircraft) => [aircraft.aircraft_id, aircraft])));
+    const minimumHeadway = Math.max(pair[0].runway_occupancy_time, pair[1].required_separation);
+
+    expect(metrics.rows[1].scheduled_time - metrics.rows[0].scheduled_time).toBeGreaterThanOrEqual(minimumHeadway - 1e-9);
+    expect(metrics.rows[1].delay).toBeCloseTo(minimumHeadway, 2);
+  });
+
   it("computeScheduleStability evaluates displacement between sequences", () => {
     const seq = ["A1", "A2", "A3", "A4"];
     expect(computeScheduleStability(seq, seq)).toBe(0);

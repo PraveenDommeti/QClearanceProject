@@ -1,0 +1,31 @@
+{
+  "disclaimer": "Phase-I scenario-level Mamdani fuzzy configuration for S1-S6 operating-condition templates only.",
+  "inputs": ["risk", "complexity", "time_criticality", "training_value"],
+  "memberships": {
+    "Low": [0.0, 0.0, 2.5, 4.5],
+    "Medium": [2.5, 5.0, 5.0, 7.5],
+    "High": [5.5, 7.5, 10.0, 10.0]
+  },
+  "outputs": {
+    "Low": [0.0, 0.0, 2.5, 4.5],
+    "Medium": [2.5, 5.0, 5.0, 7.5],
+    "High": [5.5, 7.5, 10.0, 10.0]
+  },
+  "label_thresholds": {
+    "Low": 3.5,
+    "Medium": 6.5,
+    "High": 10.0
+  },
+  "sample_count": 101,
+  "rules": [
+    { "rule_id": "PR1", "antecedents": { "risk": "High", "time_criticality": "High" }, "consequent": "High", "description": "High risk and high time criticality yield high scenario priority." },
+    { "rule_id": "PR2", "antecedents": { "risk": "High", "complexity": "High" }, "consequent": "High", "description": "High risk and high complexity yield high scenario priority." },
+    { "rule_id": "PR3", "antecedents": { "time_criticality": "High", "training_value": "High" }, "consequent": "High", "description": "Time-critical high-training scenarios rank high." },
+    { "rule_id": "PR4", "antecedents": { "risk": "Medium", "complexity": "High" }, "consequent": "High", "description": "Medium risk with high complexity elevates priority." },
+    { "rule_id": "PR5", "antecedents": { "risk": "Medium", "time_criticality": "Medium" }, "consequent": "Medium", "description": "Moderate risk and time criticality yield medium priority." },
+    { "rule_id": "PR6", "antecedents": { "complexity": "Medium", "training_value": "Medium" }, "consequent": "Medium", "description": "Moderate complexity and training value yield medium priority." },
+    { "rule_id": "PR7", "antecedents": { "risk": "Low", "time_criticality": "High" }, "consequent": "Medium", "description": "Low risk with high time criticality warrants medium priority." },
+    { "rule_id": "PR8", "antecedents": { "risk": "Low", "complexity": "Low", "time_criticality": "Low" }, "consequent": "Low", "description": "Low risk, complexity, and time criticality yield low priority." },
+    { "rule_id": "PR9", "antecedents": { "risk": "Low", "training_value": "Low" }, "consequent": "Low", "description": "Low risk and low training value yield low priority." }
+  ]
+}

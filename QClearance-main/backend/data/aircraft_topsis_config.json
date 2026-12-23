@@ -1,0 +1,16 @@
+{
+  "disclaimer": "Initial configurable research weights for Phase-II aircraft-level TOPSIS ranking. Not scientifically certified operational aviation weights.",
+  "priority_mode": "topsis_only",
+  "priority_mode_notes": {
+    "topsis_only": "Recommended default: priority_score = topsis_score, priority_weight = 1 + 9 * priority_score. Fuzzy output is retained as explanatory urgency info and review indicator without double-counting.",
+    "blended": "Optional explicit blend: priority_score = alpha * (fuzzy_score / 10) + (1 - alpha) * topsis_score. May double-count shared criteria; run sensitivity analysis when enabled."
+  },
+  "blend_alpha": 0.35,
+  "emergency_threshold": 7.0,
+  "criteria": [
+    { "key": "fuel_urgency", "label": "Fuel Urgency", "weight": 0.30, "direction": "benefit" },
+    { "key": "weather_impact", "label": "Weather Impact", "weight": 0.20, "direction": "benefit" },
+    { "key": "delay_urgency", "label": "Delay Urgency", "weight": 0.20, "direction": "benefit" },
+    { "key": "emergency_severity", "label": "Emergency Severity", "weight": 0.30, "direction": "benefit" }
+  ]
+}

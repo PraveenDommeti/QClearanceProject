@@ -25,7 +25,8 @@ export interface SequenceResult {
   average_delay: number;
   max_delay: number;
   weighted_delay: number;
-  priority_order_cost: number;
+  priority_order_cost: number; // Count of aircraft pairs ordered against priority rank
+  emergency_priority_violations: number;
   priority_satisfaction: number; // 0 to 100%
   makespan: number;
   constraint_violations: number;

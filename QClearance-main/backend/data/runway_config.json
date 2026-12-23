@@ -1,0 +1,51 @@
+{
+  "disclaimer": "Synthetic research simulation defaults for single-runway, arrivals-only, uniform symmetric separation. NOT operational ATC standards.",
+  "app_version": "2.0.0-phase2",
+  "runway": {
+    "runway_id": "RWY-09",
+    "horizon_start_min": 0,
+    "horizon_end_min": 90,
+    "time_step_min": 1,
+    "minimum_separation_min": 3,
+    "closed_intervals": []
+  },
+  "algorithms": {
+    "fcfs": {
+      "strategy": "strict_arrival_order",
+      "description": "Strict readiness-time order with aircraft_id tie-break. Ignores priority scores."
+    },
+    "greedy": {
+      "default_strategy": "priority_first",
+      "strategies": ["priority_first", "incremental_cost"],
+      "description": "Greedy dispatching over eligible unscheduled aircraft."
+    },
+    "ga": {
+      "population_size": 48,
+      "generations": 80,
+      "crossover_rate": 0.85,
+      "mutation_rate": 0.20,
+      "tournament_size": 3,
+      "elitism_count": 2,
+      "infeasible_penalty": 100000.0,
+      "seed": 42
+    },
+    "qubo": {
+      "penalty_mode": "adaptive",
+      "fixed_penalty_a": 50.0,
+      "fixed_penalty_b": 50.0,
+      "adaptive_margin": 5.0,
+      "adaptive_min_penalty": 50.0,
+      "initial_temp": 80.0,
+      "final_temp": 0.2,
+      "cooling_rate": 0.97,
+      "num_reads": 8,
+      "sweeps_per_read": 450,
+      "seed": 42,
+      "solver_backend": "custom_classical_sa",
+      "solver_note": "Custom classical simulated annealing (not D-Wave Ocean or quantum hardware)."
+    }
+  },
+  "recommendation_policy": {
+    "rule": "Exclude infeasible schedules. Choose lowest weighted_total_delay, tie-break by emergency_delay_min (mean), average_waiting_delay_min, runtime_ms, then algorithm name."
+  }
+}

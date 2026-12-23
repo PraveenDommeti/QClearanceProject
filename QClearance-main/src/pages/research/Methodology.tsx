@@ -83,7 +83,7 @@ export default function Methodology() {
               "S4 Fuel-critical enforces ≥ 30% aircraft with fuel_criticality ≥ 8",
               "S5 Emergency forces ≥ 2 aircraft with emergency_level ≥ 7 (priority)",
               "Arrival interval = [estimate − etaDelta, estimate + etaDelta], uniform noise",
-              "Validation rejects N ≤ 0, N > 500, bad seeds, and out-of-range attributes",
+              "Validation allows 1–500 aircraft, requires unique IDs, and rejects out-of-range attributes",
             ]}
             formulas={[
               "arrival_lower  = clamp(estimate − Δ_eta + ε, 0, T_max)",

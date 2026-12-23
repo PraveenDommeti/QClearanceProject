@@ -1,0 +1,126 @@
+{
+  "disclaimer": "Synthetic research operating-condition templates (S1-S6). These are NOT individual aircraft records and NOT operational aviation standards.",
+  "scenarios": [
+    {
+      "scenario_id": "S1",
+      "name": "Normal Operations",
+      "description": "Clear weather, balanced arrivals, routine traffic density, no declared emergency.",
+      "risk": 2.0,
+      "complexity": 2.5,
+      "time_criticality": 3.0,
+      "training_value": 4.0,
+      "traffic_profile": {
+        "readiness_spread_factor": 1.4,
+        "fuel_urgency_range": [1.0, 5.0],
+        "weather_impact_range": [0.5, 2.5],
+        "delay_urgency_range": [1.0, 4.5],
+        "emergency_probability": 0.0,
+        "emergency_range": [0.0, 2.0],
+        "runway_fully_closed": false,
+        "default_closed_intervals": []
+      }
+    },
+    {
+      "scenario_id": "S2",
+      "name": "Low Visibility / Fog",
+      "description": "Degraded visibility with elevated weather impact and moderate arrival compression.",
+      "risk": 6.0,
+      "complexity": 6.5,
+      "time_criticality": 5.5,
+      "training_value": 7.0,
+      "traffic_profile": {
+        "readiness_spread_factor": 1.2,
+        "fuel_urgency_range": [2.0, 6.5],
+        "weather_impact_range": [6.0, 9.5],
+        "delay_urgency_range": [3.0, 7.0],
+        "emergency_probability": 0.1,
+        "emergency_range": [0.0, 4.0],
+        "runway_fully_closed": false,
+        "default_closed_intervals": []
+      }
+    },
+    {
+      "scenario_id": "S3",
+      "name": "High Congestion & Heavy Rain",
+      "description": "Dense arrival demand with compressed readiness times, heavy rain impact, and heightened delay urgency.",
+      "risk": 7.5,
+      "complexity": 8.0,
+      "time_criticality": 7.5,
+      "training_value": 8.5,
+      "traffic_profile": {
+        "readiness_spread_factor": 0.7,
+        "fuel_urgency_range": [3.0, 8.0],
+        "weather_impact_range": [5.0, 8.5],
+        "delay_urgency_range": [5.0, 9.5],
+        "emergency_probability": 0.15,
+        "emergency_range": [0.0, 4.5],
+        "runway_fully_closed": false,
+        "default_closed_intervals": []
+      }
+    },
+    {
+      "scenario_id": "S4",
+      "name": "Fuel-Critical Arrivals",
+      "description": "Multiple flights operating with elevated fuel urgency requiring priority-sensitive sequencing.",
+      "risk": 8.0,
+      "complexity": 6.0,
+      "time_criticality": 9.0,
+      "training_value": 8.0,
+      "traffic_profile": {
+        "readiness_spread_factor": 0.9,
+        "fuel_urgency_range": [6.5, 10.0],
+        "weather_impact_range": [2.0, 6.0],
+        "delay_urgency_range": [4.0, 8.5],
+        "emergency_probability": 0.15,
+        "emergency_range": [0.0, 5.0],
+        "runway_fully_closed": false,
+        "default_closed_intervals": []
+      }
+    },
+    {
+      "scenario_id": "S5",
+      "name": "Declared Emergency Priority",
+      "description": "One or more flights declare high-severity emergencies amid congested arrival traffic.",
+      "risk": 9.2,
+      "complexity": 8.5,
+      "time_criticality": 9.5,
+      "training_value": 9.5,
+      "traffic_profile": {
+        "readiness_spread_factor": 0.85,
+        "fuel_urgency_range": [3.5, 8.5],
+        "weather_impact_range": [3.0, 7.5],
+        "delay_urgency_range": [3.5, 8.0],
+        "emergency_probability": 0.25,
+        "emergency_range": [0.0, 3.0],
+        "force_emergency_count": 2,
+        "runway_fully_closed": false,
+        "default_closed_intervals": []
+      }
+    },
+    {
+      "scenario_id": "S6",
+      "name": "Runway Unavailable / Closure",
+      "description": "Operating context where the runway is unavailable across the planning window unless an explicit reopening interval is configured.",
+      "risk": 9.5,
+      "complexity": 9.0,
+      "time_criticality": 8.5,
+      "training_value": 6.5,
+      "traffic_profile": {
+        "readiness_spread_factor": 1.0,
+        "fuel_urgency_range": [3.0, 8.0],
+        "weather_impact_range": [6.5, 10.0],
+        "delay_urgency_range": [5.0, 9.0],
+        "emergency_probability": 0.15,
+        "emergency_range": [0.0, 5.0],
+        "runway_fully_closed": true,
+        "default_closed_intervals": [
+          {
+            "start_min": 0,
+            "end_min": 90,
+            "reason": "S6 runway unavailable / safety closure (configure partial reopening interval to test recovery)."
+          }
+        ]
+      }
+    }
+  ]
+}

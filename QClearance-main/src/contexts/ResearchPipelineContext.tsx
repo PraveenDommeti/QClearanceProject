@@ -137,6 +137,7 @@ function makeSequenceResult(
     max_delay: metrics.max_delay,
     weighted_delay: metrics.weighted_delay,
     priority_order_cost: metrics.priority_order_cost,
+    emergency_priority_violations: metrics.emergency_priority_violations,
     priority_satisfaction: metrics.priority_satisfaction,
     makespan: metrics.makespan,
     constraint_violations: metrics.violations,
@@ -388,13 +389,21 @@ export function ResearchPipelineProvider({ children }: { children: React.ReactNo
     }
 
     try {
-      const started = performance.now();
+      const fcfsStarted = performance.now();
       const fcfs = solveFcfs(prioritizedAircraft);
+      const fcfsRuntime = performance.now() - fcfsStarted;
       const referenceSequence = fcfs.sequence;
+
+      const greedyStarted = performance.now();
       const greedy = solveGreedy(prioritizedAircraft);
+      const greedyRuntime = performance.now() - greedyStarted;
       const baseline = [
-        makeSequenceResult("FCFS", fcfs.sequence, prioritizedAircraft, performance.now() - started, referenceSequence),
-        makeSequenceResult("GREEDY", greedy.sequence, prioritizedAircraft, performance.now() - started, referenceSequence),
+        makeSequenceResult("FCFS", fcfs.sequence, prioritizedAircraft, fcfsRuntime, referenceSequence, {
+          algorithm: "First-Come, First-Served",
+        }),
+        makeSequenceResult("GREEDY", greedy.sequence, prioritizedAircraft, greedyRuntime, referenceSequence, {
+          algorithm: "Urgency-aware greedy dispatch",
+        }),
       ];
 
       const gaStarted = performance.now();
@@ -404,6 +413,7 @@ export function ResearchPipelineProvider({ children }: { children: React.ReactNo
         ...gaOptions,
       });
       const gaResult = makeSequenceResult("GA", ga.sequence, prioritizedAircraft, performance.now() - gaStarted, referenceSequence, {
+        algorithm: "Genetic Algorithm",
         generations: ga.generations,
         populationSize: ga.populationSize,
       });
@@ -413,6 +423,7 @@ export function ResearchPipelineProvider({ children }: { children: React.ReactNo
       const quboInstance = new QUBOSequencer(prioritizedAircraft);
       const qubo = quboInstance.solveQubo(referenceSequence);
       const quboResult = makeSequenceResult("QUBO", qubo.sequence, prioritizedAircraft, performance.now() - quboStarted, referenceSequence, {
+        algorithm: "QUBO global sequence optimization",
         binaryVariables: qubo.num_variables,
         searchIterations: qubo.searchIterations,
         energy: qubo.energy,
@@ -510,10 +521,11 @@ export function ResearchPipelineProvider({ children }: { children: React.ReactNo
   const initHumanReview = useCallback((baseMethod?: SequenceMethod) => {
     const candidates = [...optimizationResults, ...baselineResults];
     if (candidates.length === 0) return;
-    const selected = (baseMethod ? candidates.find((c) => c.method === baseMethod) : null)
-      || candidates.find((c) => c.method === "GA")
-      || candidates.find((c) => c.method === "QUBO")
-      || candidates[0];
+    const feasibleCandidates = candidates.filter((candidate) => candidate.feasible);
+    const pool = feasibleCandidates.length > 0 ? feasibleCandidates : candidates;
+    const requested = baseMethod ? pool.find((candidate) => candidate.method === baseMethod) : undefined;
+    const selected = requested
+      || [...pool].sort((a, b) => a.objective_value - b.objective_value)[0];
 
     if (!selected) return;
 
@@ -615,6 +627,12 @@ export function ResearchPipelineProvider({ children }: { children: React.ReactNo
         modificationCount: humanReviewState.actionLogs.filter((l) => l.action === "MOVE" || l.action === "SWAP").length,
       },
     );
+    if (!res.feasible) {
+      toast.error("Cannot approve an infeasible sequence", {
+        description: `${res.constraint_violations} schedule constraint violation(s) must be resolved first.`,
+      });
+      return;
+    }
     setHumanAdjustedResult(res);
     setHumanReviewState((prev) =>
       prev

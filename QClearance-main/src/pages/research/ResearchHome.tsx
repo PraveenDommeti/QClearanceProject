@@ -25,7 +25,10 @@ export default function ResearchHome() {
             <h2 className="text-2xl font-semibold">Runway sequencing workspace</h2>
             <p className="mt-1 text-sm text-muted-foreground">Create an uncertain traffic scenario and prepare it for runway sequencing.</p>
           </div>
-          <Button onClick={generate} className="gap-2"><Plus className="h-4 w-4" />Create scenario</Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="secondary" className="gap-2"><Link to="/research/phase2">Open Phase-II Backend Workbench<ArrowRight className="h-4 w-4" /></Link></Button>
+            <Button onClick={generate} className="gap-2"><Plus className="h-4 w-4" />Create scenario</Button>
+          </div>
         </section>
 
         <section className="grid gap-4 lg:grid-cols-2">
