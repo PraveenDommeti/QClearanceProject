@@ -9,13 +9,13 @@ import {
 import { NavLink } from "react-router-dom";
 
 const PIPELINE = [
-  { k: "1",  title: "Scenario Engine",         link: "/research/scenarios",  icon: <FileSpreadsheet className="w-5 h-5" />, tag: "Live",   tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 1" },
-  { k: "2",  title: "Fuzzy Prioritization",    link: "/research/fuzzy",      icon: <Brain className="w-5 h-5" />,           tag: "Live",   tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 2" },
-  { k: "3",  title: "TOPSIS Ranking",          link: "/research/topsis",     icon: <Scale className="w-5 h-5" />,           tag: "Live",   tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 3" },
-  { k: "4",  title: "Baseline Sequencing",     link: "/research/sequencing", icon: <ListOrdered className="w-5 h-5" />,     tag: "Next",   tagCls: "bg-amber-500/10 text-amber-400 border-amber-400/30",      phase: "Phase 4" },
-  { k: "5",  title: "Optimization GA+QUBO",    link: "/research/optimization", icon: <Cpu className="w-5 h-5" />,           tag: "Phase 5",tagCls: "bg-violet-500/10 text-violet-400 border-violet-400/30",    phase: "Phases 5–6" },
-  { k: "6",  title: "Human-in-the-Loop",       link: "/research/review",     icon: <ClipboardCheck className="w-5 h-5" />,  tag: "Phase 7",tagCls: "bg-sky-500/10 text-sky-400 border-sky-400/30",            phase: "Phase 7" },
-  { k: "7",  title: "Evaluation &amp; Reports",link: "/research/evaluation", icon: <BarChart3 className="w-5 h-5" />,       tag: "Phase 8",tagCls: "bg-primary/10 text-primary border-primary/30",            phase: "Phases 8–9" },
+  { k: "1",  title: "Scenario Engine",         link: "/research/scenarios",    icon: <FileSpreadsheet className="w-5 h-5" />, tag: "Live", tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 1" },
+  { k: "2",  title: "Fuzzy Prioritization",    link: "/research/fuzzy",        icon: <Brain className="w-5 h-5" />,           tag: "Live", tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 2" },
+  { k: "3",  title: "TOPSIS Ranking",          link: "/research/topsis",       icon: <Scale className="w-5 h-5" />,           tag: "Live", tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 3" },
+  { k: "4",  title: "Baseline Sequencing",     link: "/research/sequencing",   icon: <ListOrdered className="w-5 h-5" />,     tag: "Live", tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 4" },
+  { k: "5",  title: "Optimization GA+QUBO",    link: "/research/optimization", icon: <Cpu className="w-5 h-5" />,             tag: "Live", tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phases 5–6" },
+  { k: "6",  title: "Human-in-the-Loop",       link: "/research/review",       icon: <ClipboardCheck className="w-5 h-5" />,  tag: "Live", tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phase 7" },
+  { k: "7",  title: "Evaluation &amp; Reports",link: "/research/evaluation",   icon: <BarChart3 className="w-5 h-5" />,       tag: "Live", tagCls: "bg-emerald-500/10 text-emerald-400 border-emerald-400/30", phase: "Phases 8–9" },
 ];
 
 export default function Methodology() {
@@ -162,6 +162,36 @@ export default function Methodology() {
               title="Separation of concerns"
               body="Pure algorithm modules under src/algorithms take typed inputs and return typed results (no React, no DOM, no storage). React Context only orchestrates UI-state, persistence calls, and invalidation of downstream stages."
             />
+          </CardContent>
+        </Card>
+
+        <Card className="glass-panel-dark border-emerald-500/25 bg-emerald-500/5">
+          <CardHeader className="pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-lg">Phase-II Aircraft-Level Backend Workbench (FastAPI + SQLite)</CardTitle>
+                <CardDescription className="mt-1">
+                  Research simulation and decision-support prototype only — not an operational ATC system, certified safety system, or automatic aircraft-control system.
+                </CardDescription>
+              </div>
+              <Button asChild size="sm">
+                <NavLink to="/research/phase2">Open Phase-II Workbench <ArrowRight className="w-4 h-4 ml-1" /></NavLink>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground">
+            <div className="rounded-lg border border-white/10 bg-black/20 p-3 space-y-1">
+              <p className="font-semibold text-foreground/90">Aircraft Model Separation</p>
+              <p>S1–S6 remain operating-condition templates. Phase-II generates distinct <code className="font-mono text-primary">AircraftInput</code> records scored on fuel urgency (0.30), weather impact (0.20), delay urgency (0.20), and emergency severity (0.30); <code className="font-mono">training_value</code> is excluded.</p>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-black/20 p-3 space-y-1">
+              <p className="font-semibold text-foreground/90">Priority &amp; Fair Comparison</p>
+              <p>Default <code className="font-mono text-primary">topsis_only</code> sets <code className="font-mono">priority_score = topsis_score</code> and <code className="font-mono">priority_weight = 1 + 9 × priority_score</code>; fuzzy output is explanatory. Optional <code className="font-mono">blended</code> exposes <code className="font-mono">alpha</code>. FCFS, Greedy (priority-first / incremental-cost), GA, and QUBO run independently.</p>
+            </div>
+            <div className="rounded-lg border border-white/10 bg-black/20 p-3 space-y-1">
+              <p className="font-semibold text-foreground/90">QUBO-SA &amp; Shared Validator</p>
+              <p>Uses a custom classical simulated annealing solver (<code className="font-mono">custom_classical_sa</code>, not D-Wave Ocean or quantum hardware). Raw lowest-energy feasibility and best feasible SA states are reported separately. One shared validator checks assignment, readiness, horizon, closure, and separation.</p>
+            </div>
           </CardContent>
         </Card>
 
